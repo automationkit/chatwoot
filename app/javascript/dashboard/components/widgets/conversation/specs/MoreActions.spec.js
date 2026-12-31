@@ -1,120 +1,154 @@
-import { createLocalVue, mount } from '@vue/test-utils';
-import Vuex from 'vuex';
-import VueI18n from 'vue-i18n';
-import VTooltip from 'v-tooltip';
-import Button from 'dashboard/components/buttons/Button.vue';
-import i18n from 'dashboard/i18n';
-import FluentIcon from 'shared/components/FluentIcon/DashboardIcon.vue';
+import { ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { useAlert } from 'dashboard/composables';
+import { createStore } from 'vuex';
 import MoreActions from '../MoreActions.vue';
 
-vi.mock('shared/helpers/mitt', () => ({
-  emitter: {
-    emit: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({
+    t: key => key,
+  }),
+}));
+
+// vitest loads @vueuse/core with its own copy of Vue, so its refs would not re-render the menu.
+vi.mock('@vueuse/core', () => ({
+  useToggle: () => {
+    const value = ref(false);
+    const toggle = next => {
+      value.value = typeof next === 'boolean' ? next : !value.value;
+    };
+    return [value, toggle];
   },
 }));
 
-import { emitter } from 'shared/helpers/mitt';
+vi.mock('dashboard/composables', () => ({
+  useAlert: vi.fn(),
+}));
 
-const localVue = createLocalVue();
-localVue.use(Vuex);
-localVue.use(VueI18n);
-localVue.use(VTooltip);
-
-localVue.component('fluent-icon', FluentIcon);
-localVue.component('woot-button', Button);
-
-localVue.prototype.$emitter = {
-  emit: vi.fn(),
-  on: vi.fn(),
-  off: vi.fn(),
+const DropdownMenuStub = {
+  props: { menuItems: { type: Array, default: () => [] } },
+  emits: ['action'],
+  template: `
+    <div>
+      <button
+        v-for="item in menuItems"
+        :key="item.action"
+        :data-action="item.action"
+        @click="$emit('action', item)"
+      >
+        {{ item.label }}
+        <slot name="trailing-icon" :item="item" />
+      </button>
+    </div>
+  `,
 };
 
-const i18nConfig = new VueI18n({ locale: 'en', messages: i18n });
+const mountMoreActions = ({ autoTranslate, setAutoTranslate = vi.fn() }) => {
+  const store = createStore({
+    getters: {
+      getSelectedChat: () => ({ id: 1, status: 'open', muted: false }),
+      getAutoTranslate: () => ({
+        enabled: true,
+        language: 'Turkish',
+        disabledInConversation: false,
+        ...autoTranslate,
+      }),
+    },
+    actions: { setConversationAutoTranslate: setAutoTranslate },
+  });
 
-describe('MoveActions', () => {
-  let currentChat = { id: 8, muted: false };
-  let state = null;
-  let muteConversation = null;
-  let unmuteConversation = null;
-  let modules = null;
-  let getters = null;
-  let store = null;
-  let moreActions = null;
-
-  beforeEach(() => {
-    state = {
-      authenticated: true,
-      currentChat,
-    };
-
-    muteConversation = vi.fn(() => Promise.resolve());
-    unmuteConversation = vi.fn(() => Promise.resolve());
-
-    modules = {
-      conversations: { actions: { muteConversation, unmuteConversation } },
-    };
-
-    getters = { getSelectedChat: () => currentChat };
-
-    store = new Vuex.Store({ state, modules, getters });
-
-    moreActions = mount(MoreActions, {
-      store,
-      localVue,
-      i18n: i18nConfig,
+  return mount(MoreActions, {
+    global: {
+      plugins: [store],
+      mocks: { $t: key => key },
+      directives: { onClickaway: {}, tooltip: {} },
       stubs: {
-        WootModal: { template: '<div><slot/> </div>' },
-        WootModalHeader: { template: '<div><slot/> </div>' },
+        ResolveAction: true,
+        EmailTranscriptModal: true,
+        ButtonV4: { template: '<button data-more />' },
+        DropdownMenu: DropdownMenuStub,
       },
-    });
+    },
+  });
+};
+
+const openMenu = async wrapper => {
+  await wrapper.find('[data-more]').trigger('click');
+};
+
+describe('MoreActions auto-translate switch', () => {
+  beforeEach(() => {
+    useAlert.mockClear();
   });
 
-  describe('muting discussion', () => {
-    it('triggers "muteConversation"', async () => {
-      await moreActions.find('button:first-child').trigger('click');
+  it('offers to turn it off and names the language replies are sent in', async () => {
+    const wrapper = mountMoreActions({});
+    await openMenu(wrapper);
 
-      expect(muteConversation).toBeCalledWith(
-        expect.any(Object),
-        currentChat.id,
-        undefined
-      );
-    });
-
-    it('shows alert', async () => {
-      await moreActions.find('button:first-child').trigger('click');
-
-      expect(emitter.emit).toBeCalledWith('newToastMessage', {
-        message:
-          'This contact is blocked successfully. You will not be notified of any future conversations.',
-        action: null,
-      });
-    });
+    const item = wrapper.find('[data-action="auto_translate"]');
+    expect(item.text()).toBe(
+      'CONVERSATION.HEADER.AUTO_TRANSLATE.TURN_OFF Turkish'
+    );
   });
 
-  describe('unmuting discussion', () => {
-    beforeEach(() => {
-      currentChat.muted = true;
+  it('turns it off for the conversation', async () => {
+    const setAutoTranslate = vi.fn();
+    const wrapper = mountMoreActions({ setAutoTranslate });
+    await openMenu(wrapper);
+
+    await wrapper.find('[data-action="auto_translate"]').trigger('click');
+    await flushPromises();
+
+    expect(setAutoTranslate).toHaveBeenCalledWith(expect.anything(), {
+      conversationId: 1,
+      disabled: true,
     });
+    expect(useAlert).toHaveBeenCalledWith(
+      'CONVERSATION.HEADER.AUTO_TRANSLATE.TURNED_OFF'
+    );
+  });
 
-    it('triggers "unmuteConversation"', async () => {
-      await moreActions.find('button:first-child').trigger('click');
-
-      expect(unmuteConversation).toBeCalledWith(
-        expect.any(Object),
-        currentChat.id,
-        undefined
-      );
+  it('turns it back on once it is off', async () => {
+    const setAutoTranslate = vi.fn();
+    const wrapper = mountMoreActions({
+      autoTranslate: { disabledInConversation: true },
+      setAutoTranslate,
     });
+    await openMenu(wrapper);
 
-    it('shows alert', async () => {
-      await moreActions.find('button:first-child').trigger('click');
+    const item = wrapper.find('[data-action="auto_translate"]');
+    expect(item.text()).toBe('CONVERSATION.HEADER.AUTO_TRANSLATE.TURN_ON');
 
-      expect(emitter.emit).toBeCalledWith('newToastMessage', {
-        message: 'This contact is unblocked successfully.',
-        action: null,
-      });
+    await item.trigger('click');
+    await flushPromises();
+
+    expect(setAutoTranslate).toHaveBeenCalledWith(expect.anything(), {
+      conversationId: 1,
+      disabled: false,
     });
+    expect(useAlert).toHaveBeenCalledWith(
+      'CONVERSATION.HEADER.AUTO_TRANSLATE.TURNED_ON'
+    );
+  });
+
+  it('tells the agent when the change could not be saved', async () => {
+    const wrapper = mountMoreActions({
+      setAutoTranslate: vi.fn().mockRejectedValue(new Error('Failed')),
+    });
+    await openMenu(wrapper);
+
+    await wrapper.find('[data-action="auto_translate"]').trigger('click');
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith(
+      'CONVERSATION.HEADER.AUTO_TRANSLATE.UPDATE_FAILED'
+    );
+  });
+
+  it('hides the switch while auto-translate is off for the account', async () => {
+    const wrapper = mountMoreActions({ autoTranslate: { enabled: false } });
+    await openMenu(wrapper);
+
+    expect(wrapper.find('[data-action="auto_translate"]').exists()).toBe(false);
   });
 });

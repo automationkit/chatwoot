@@ -1,118 +1,126 @@
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue';
-import { useStoreGetters } from 'dashboard/composables/store';
-import { useKeyboardNavigableList } from 'dashboard/composables/useKeyboardNavigableList';
+import { computed, watchEffect } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useMapGetter } from 'dashboard/composables/store';
+import { LocalStorage } from 'shared/helpers/localStorage';
+import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
+import Avatar from 'next/avatar/Avatar.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
+import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
 
 const props = defineProps({
+  caretPosition: {
+    type: Object,
+    default: null,
+  },
   searchKey: {
     type: String,
     default: '',
   },
 });
 
-const emit = defineEmits(['click']);
+const emit = defineEmits(['selectAgent', 'close']);
 
-const getters = useStoreGetters();
-const agents = computed(() => getters['agents/getVerifiedAgents'].value);
+const MAX_SUGGESTIONS = 6;
 
-const tagAgentsRef = ref(null);
-const selectedIndex = ref(0);
+const hasMatches = defineModel('hasMatches', { type: Boolean, default: false });
 
-const items = computed(() => {
-  if (!props.searchKey) {
-    return agents.value;
-  }
-  return agents.value.filter(agent =>
-    agent.name.toLowerCase().includes(props.searchKey.toLowerCase())
+const { t } = useI18n();
+
+const agents = useMapGetter('agents/getVerifiedAgents');
+const teams = useMapGetter('teams/getTeams');
+
+const mentionCounts = LocalStorage.get(LOCAL_STORAGE_KEYS.MENTION_COUNTS) || {};
+
+const buildItems = (records, type, subtitleKey, group) => {
+  const matches = records
+    .filter(({ name }) =>
+      name?.toLowerCase().includes(props.searchKey.toLowerCase())
+    )
+    .map(record => ({
+      id: `${type}-${record.id}`,
+      record: { ...record, type },
+      label: record.name,
+      subtitle: record[subtitleKey],
+      group,
+    }))
+    .sort((a, b) => (mentionCounts[b.id] || 0) - (mentionCounts[a.id] || 0));
+
+  return props.searchKey ? matches : matches.slice(0, MAX_SUGGESTIONS);
+};
+
+const items = computed(() => [
+  ...buildItems(
+    agents.value,
+    'user',
+    'email',
+    t('CONVERSATION.MENTION.AGENTS')
+  ),
+  ...buildItems(
+    teams.value,
+    'team',
+    'description',
+    t('CONVERSATION.MENTION.TEAMS')
+  ),
+]);
+
+watchEffect(() => {
+  hasMatches.value = items.value.length > 0;
+});
+
+const onSelect = item => {
+  LocalStorage.updateJsonStore(
+    LOCAL_STORAGE_KEYS.MENTION_COUNTS,
+    item.id,
+    (mentionCounts[item.id] || 0) + 1
   );
-});
-
-const adjustScroll = () => {
-  nextTick(() => {
-    if (tagAgentsRef.value) {
-      tagAgentsRef.value.scrollTop = 50 * selectedIndex.value;
-    }
-  });
-};
-
-const onSelect = () => {
-  emit('click', items.value[selectedIndex.value]);
-};
-
-useKeyboardNavigableList({
-  items,
-  onSelect,
-  adjustScroll,
-  selectedIndex,
-});
-
-watch(items, newListOfAgents => {
-  if (newListOfAgents.length < selectedIndex.value + 1) {
-    selectedIndex.value = 0;
-  }
-});
-
-const onHover = index => {
-  selectedIndex.value = index;
-};
-
-const onAgentSelect = index => {
-  selectedIndex.value = index;
-  onSelect();
+  emit('selectAgent', item.record);
 };
 </script>
 
 <template>
-  <div>
-    <ul
-      v-if="items.length"
-      ref="tagAgentsRef"
-      class="vertical dropdown menu mention--box bg-white text-sm dark:bg-slate-700 rounded-md overflow-auto absolute w-full z-20 pt-2 px-2 pb-0 shadow-md left-0 leading-[1.2] bottom-full max-h-[12.5rem] border-t border-solid border-slate-75 dark:border-slate-800"
-      :class="{
-        'border-b-[0.5rem] border-solid border-white dark:!border-slate-700':
-          items.length <= 4,
-      }"
-    >
-      <li
-        v-for="(agent, index) in items"
-        :id="`mention-item-${index}`"
-        :key="agent.id"
-        :class="{
-          'bg-slate-50 dark:bg-slate-800': index === selectedIndex,
-          'last:mb-0': items.length <= 4,
-        }"
-        class="flex items-center p-2 rounded-md last:mb-2"
-        @click="onAgentSelect(index)"
-        @mouseover="onHover(index)"
+  <CaretAnchoredPicker
+    v-if="items.length"
+    search-in-editor
+    :caret-position="caretPosition"
+    :items="items"
+    :search-placeholder="t('CONVERSATION.PICKER.MENTION.SEARCH_PLACEHOLDER')"
+    @select="onSelect"
+    @close="emit('close')"
+  >
+    <template #item="{ item, selected }">
+      <EmojiIcon
+        v-if="item.record.icon"
+        :value="item.record.icon"
+        :color="item.record.icon_color"
+        class="flex-shrink-0 my-0.5 text-xl size-6"
+      />
+      <Avatar
+        v-else
+        :src="item.record.thumbnail"
+        :name="item.label"
+        :size="24"
+        :status="item.record.availability_status"
+        rounded-full
+        class="flex-shrink-0 my-0.5"
+      />
+      <span class="min-w-0 truncate text-heading-3 text-n-slate-12">
+        {{ item.label }}
+      </span>
+      <span
+        v-if="item.subtitle"
+        class="flex-1 min-w-0 truncate text-body-main text-n-slate-11"
       >
-        <div class="mr-2">
-          <woot-thumbnail
-            :src="agent.thumbnail"
-            :username="agent.name"
-            size="32px"
-          />
-        </div>
-        <div
-          class="flex-1 max-w-full overflow-hidden whitespace-nowrap text-ellipsis"
-        >
-          <h5
-            class="mb-0 overflow-hidden text-sm text-slate-800 dark:text-slate-100 whitespace-nowrap text-ellipsis"
-            :class="{
-              'text-slate-900 dark:text-slate-100': index === selectedIndex,
-            }"
-          >
-            {{ agent.name }}
-          </h5>
-          <div
-            class="overflow-hidden text-xs whitespace-nowrap text-ellipsis text-slate-700 dark:text-slate-300"
-            :class="{
-              'text-slate-800 dark:text-slate-200': index === selectedIndex,
-            }"
-          >
-            {{ agent.email }}
-          </div>
-        </div>
-      </li>
-    </ul>
-  </div>
+        {{ item.subtitle }}
+      </span>
+      <kbd
+        v-if="selected"
+        class="flex items-center flex-shrink-0 p-1 border rounded ms-auto border-n-strong text-n-slate-11"
+      >
+        <Icon icon="i-lucide-corner-down-left" class="size-3" />
+      </kbd>
+    </template>
+  </CaretAnchoredPicker>
+  <template v-else />
 </template>

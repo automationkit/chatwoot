@@ -1,99 +1,115 @@
-<script>
+<script setup>
+import { ref, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import EmojiOrIcon from 'shared/components/EmojiOrIcon.vue';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import NextButton from 'dashboard/components-next/button/Button.vue';
+import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 
-export default {
-  components: {
-    EmojiOrIcon,
+const props = defineProps({
+  href: {
+    type: String,
+    default: '',
   },
-  props: {
-    href: {
-      type: String,
-      default: '',
-    },
-    icon: {
-      type: String,
-      required: true,
-    },
-    emoji: {
-      type: String,
-      required: true,
-    },
-    value: {
-      type: String,
-      default: '',
-    },
-    showCopy: {
-      type: Boolean,
-      default: false,
-    },
+  icon: {
+    type: String,
+    required: true,
   },
-  methods: {
-    async onCopy(e) {
-      e.preventDefault();
-      await copyTextToClipboard(this.value);
-      useAlert(this.$t('CONTACT_PANEL.COPY_SUCCESSFUL'));
-    },
+  value: {
+    type: String,
+    default: '',
   },
+  showCopy: {
+    type: Boolean,
+    default: false,
+  },
+  editable: {
+    type: Boolean,
+    default: false,
+  },
+  title: {
+    type: String,
+    default: '',
+  },
+});
+
+const emit = defineEmits(['update']);
+
+const { t } = useI18n();
+const isEditing = ref(false);
+const editValue = ref('');
+const editInput = ref(null);
+
+const onCopy = async () => {
+  await copyTextToClipboard(props.value);
+  useAlert(t('CONTACT_PANEL.COPY_SUCCESSFUL'));
+};
+
+const startEditing = async () => {
+  editValue.value = props.value || '';
+  isEditing.value = true;
+  await nextTick();
+  editInput.value?.focus();
+};
+
+const saveEdit = () => {
+  if (!isEditing.value) return;
+  isEditing.value = false;
+  const trimmed = editValue.value.trim();
+  if (trimmed !== (props.value || '')) {
+    emit('update', trimmed);
+  }
+};
+
+const cancelEdit = () => {
+  isEditing.value = false;
 };
 </script>
 
 <template>
-  <div class="w-full h-5 ltr:-ml-1 rtl:-mr-1">
-    <a
-      v-if="href"
-      :href="href"
-      class="flex items-center gap-2 text-slate-800 dark:text-slate-100 hover:underline"
-    >
-      <EmojiOrIcon
-        :icon="icon"
-        :emoji="emoji"
-        icon-size="14"
-        class="flex-shrink-0 ltr:ml-1 rtl:mr-1"
-      />
-      <span
-        v-if="value"
-        class="overflow-hidden text-sm whitespace-nowrap text-ellipsis"
-        :title="value"
-      >
-        {{ value }}
-      </span>
-      <span v-else class="text-sm text-slate-300 dark:text-slate-600">{{
-        $t('CONTACT_PANEL.NOT_AVAILABLE')
-      }}</span>
+  <div class="group/row flex items-center w-full min-w-0 h-6 gap-2">
+    <span class="size-4 flex-shrink-0 text-n-slate-10" :class="icon" />
 
-      <woot-button
-        v-if="showCopy"
-        type="submit"
-        variant="clear"
-        size="tiny"
-        color-scheme="secondary"
-        icon="clipboard"
-        class-names="p-0"
+    <InlineInput
+      v-if="isEditing"
+      ref="editInput"
+      v-model="editValue"
+      :placeholder="title"
+      @enter-press="saveEdit"
+      @escape-press="cancelEdit"
+      @blur="saveEdit"
+    />
+
+    <template v-else>
+      <component
+        :is="href && value ? 'a' : 'span'"
+        :href="href && value ? href : undefined"
+        :title="value || undefined"
+        class="min-w-0 text-sm truncate text-n-slate-11"
+        :class="{ 'hover:underline': href && value }"
+      >
+        <!-- Keep this span: without it, the text goes stale after Chrome translates the page. -->
+        <span>{{ value || $t('CONTACT_PANEL.NOT_AVAILABLE') }}</span>
+      </component>
+      <slot v-if="value" />
+      <NextButton
+        v-if="showCopy && value"
+        ghost
+        xs
+        slate
+        class="-ms-1"
+        icon="i-lucide-clipboard"
         @click="onCopy"
       />
-    </a>
-
-    <div
-      v-else
-      class="flex items-center gap-2 text-slate-800 dark:text-slate-100"
-    >
-      <EmojiOrIcon
-        :icon="icon"
-        :emoji="emoji"
-        icon-size="14"
-        class="flex-shrink-0 ltr:ml-1 rtl:mr-1"
+      <NextButton
+        v-if="editable"
+        ghost
+        xs
+        slate
+        class="-ms-1 opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100"
+        icon="i-lucide-pencil"
+        @click="startEditing"
       />
-      <span
-        v-if="value"
-        class="overflow-hidden text-sm whitespace-nowrap text-ellipsis"
-      >
-        {{ value }}
-      </span>
-      <span v-else class="text-sm text-slate-300 dark:text-slate-600">{{
-        $t('CONTACT_PANEL.NOT_AVAILABLE')
-      }}</span>
-    </div>
+    </template>
   </div>
 </template>

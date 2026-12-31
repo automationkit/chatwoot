@@ -27,6 +27,7 @@ const translationKeys = {
   'macro:create': `AUDIT_LOGS.MACRO.ADD`,
   'macro:update': `AUDIT_LOGS.MACRO.EDIT`,
   'macro:destroy': `AUDIT_LOGS.MACRO.DELETE`,
+  'integrations::hook:update': `AUDIT_LOGS.STRIPE_CAPTAIN.EDIT`,
   'accountuser:create': `AUDIT_LOGS.ACCOUNT_USER.ADD`,
   'accountuser:update:self': `AUDIT_LOGS.ACCOUNT_USER.EDIT.SELF`,
   'accountuser:update:other': `AUDIT_LOGS.ACCOUNT_USER.EDIT.OTHER`,
@@ -36,6 +37,8 @@ const translationKeys = {
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
+  'conversation:destroy': `AUDIT_LOGS.CONVERSATION.DELETE`,
+  'message:destroy': `AUDIT_LOGS.MESSAGE.DELETE`,
 };
 
 function extractAttrChange(attrChange) {
@@ -168,6 +171,16 @@ export function generateTranslationPayload(auditLogItem, agentList) {
   const auditableType = auditLogItem.auditable_type.toLowerCase();
   const action = auditLogItem.action.toLowerCase();
 
+  if (auditableType === 'conversation' && action === 'destroy') {
+    translationPayload.id =
+      auditLogItem.audited_changes?.display_id || auditLogItem.auditable_id;
+  }
+
+  if (auditableType === 'message' && action === 'destroy') {
+    translationPayload.conversationId =
+      auditLogItem.audited_changes?.display_id;
+  }
+
   if (auditableType === 'accountuser') {
     translationPayload = handleAccountUser(
       auditLogItem,
@@ -211,3 +224,62 @@ export const generateLogActionKey = auditLogItem => {
 
   return translationKeys[logActionKey] || '';
 };
+
+export const EVENT_TYPE_GROUPS = [
+  { key: 'ACCESS', types: [{ value: 'User', key: 'SIGN_IN_OUT' }] },
+  {
+    key: 'AGENTS_TEAMS',
+    types: [
+      { value: 'AccountUser', key: 'AGENTS' },
+      { value: 'Team', key: 'TEAMS' },
+      { value: 'TeamMember', key: 'TEAM_MEMBERS' },
+      { value: 'InboxMember', key: 'INBOX_MEMBERS' },
+    ],
+  },
+  {
+    key: 'CONFIGURATION',
+    types: [
+      { value: 'Account', key: 'ACCOUNT' },
+      { value: 'Inbox', key: 'INBOXES' },
+      { value: 'Webhook', key: 'WEBHOOKS' },
+      { value: 'AutomationRule', key: 'AUTOMATION_RULES' },
+      { value: 'Macro', key: 'MACROS' },
+    ],
+  },
+  {
+    key: 'CONVERSATIONS',
+    types: [
+      { value: 'Conversation', key: 'CONVERSATION_DELETIONS' },
+      { value: 'Message', key: 'MESSAGE_DELETIONS' },
+    ],
+  },
+];
+
+const SUPPORTED_TYPES = EVENT_TYPE_GROUPS.flatMap(({ types }) =>
+  types.map(({ value }) => value)
+);
+const SORT_ORDERS = ['asc', 'desc'];
+
+export const auditLogFiltersFromQuery = (query = {}) => {
+  const filters = { page: Number(query.page) || 1 };
+
+  if (query.q) filters.q = query.q;
+  if (SUPPORTED_TYPES.includes(query.type)) filters.types = [query.type];
+  if (SORT_ORDERS.includes(query.sort)) filters.sort = query.sort;
+
+  const since = Number(query.since);
+  const until = Number(query.until);
+  if (since > 0 && until > 0) {
+    filters.since = since;
+    filters.until = until;
+  }
+
+  return filters;
+};
+
+export const buildAuditLogRouteQuery = (query = {}) =>
+  Object.fromEntries(
+    Object.entries(query).filter(
+      ([, value]) => value !== undefined && value !== ''
+    )
+  );

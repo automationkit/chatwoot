@@ -12,25 +12,36 @@
       "ERROR_MESSAGE": "Tókst ekki að senda skilaboðin, reyndu aftur"
     }
   },
+  "THUMBNAIL": {
+    "AUTHOR": {
+      "NOT_AVAILABLE": "Not available"
+    }
+  },
   "TEAM_AVAILABILITY": {
     "ONLINE": "Við erum tengd",
-    "OFFLINE": "Það er enginn við í augnablikinu"
+    "OFFLINE": "Það er enginn við í augnablikinu",
+    "BACK_AS_SOON_AS_POSSIBLE": "We will be back as soon as possible"
   },
   "REPLY_TIME": {
     "IN_A_FEW_MINUTES": "Svarar iðulega innan nokkura mínútna",
     "IN_A_FEW_HOURS": "Svarar iðulega innan nokkura klukkustunda",
     "IN_A_DAY": "Svarar iðulega samdægurs",
-    "BACK_IN": "We will be back online"
+    "BACK_IN_HOURS": "We will be back online in {n} hour | We will be back online in {n} hours",
+    "BACK_IN_MINUTES": "We will be back online in {time} minutes",
+    "BACK_AT_TIME": "We will be back online at {time}",
+    "BACK_ON_DAY": "We will be back online on {day}",
+    "BACK_TOMORROW": "We will be back online tomorrow",
+    "BACK_IN_SOME_TIME": "We will be back online in some time"
   },
-  "DAY_NAMES": [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday"
-  ],
+  "DAY_NAMES": {
+    "SUNDAY": "Sunday",
+    "MONDAY": "Monday",
+    "TUESDAY": "Tuesday",
+    "WEDNESDAY": "Wednesday",
+    "THURSDAY": "Thursday",
+    "FRIDAY": "Friday",
+    "SATURDAY": "Saturday"
+  },
   "START_CONVERSATION": "Hefja samtal",
   "END_CONVERSATION": "Ljúka samtali",
   "CONTINUE_CONVERSATION": "Halda samtali áfram",
@@ -48,6 +59,9 @@
   },
   "POWERED_BY": "Keyrt af Chatwoot",
   "EMAIL_PLACEHOLDER": "Vinsamlegast sláðu inn netfangið þitt",
+  "TRANSLATING": "Translating",
+  "VIEW_ORIGINAL": "View original",
+  "VIEW_TRANSLATION": "View translation",
   "CHAT_PLACEHOLDER": "Skrifaðu skilaboðin hér",
   "TODAY": "Í dag",
   "YESTERDAY": "Í gær",
@@ -70,7 +84,8 @@
         "REQUIRED_ERROR": "Það verður að skrifa símanúmer",
         "DIAL_CODE_VALID_ERROR": "Please select a country code",
         "VALID_ERROR": "Please enter a valid phone number",
-        "DROPDOWN_EMPTY": "Engar niðurstöður fundust"
+        "DROPDOWN_EMPTY": "Engar niðurstöður fundust",
+        "DROPDOWN_SEARCH": "Search country"
       },
       "MESSAGE": {
         "LABEL": "Skilaboð",
@@ -91,11 +106,18 @@
   },
   "EMOJI": {
     "PLACEHOLDER": "Leita að emoji",
-    "NOT_FOUND": "Enginn emoji fannst"
+    "NOT_FOUND": "Enginn emoji fannst",
+    "ARIA_LABEL": "Emoji picker"
+  },
+  "EMOJI_ICON_PICKER": {
+    "SEARCH_EMOJI": "Search emoji…",
+    "FREQUENTLY_USED": "Frequently used",
+    "NO_EMOJI": "No emoji match your search"
   },
   "CSAT": {
     "TITLE": "Gefðu samtalinu einkunn",
     "SUBMITTED_TITLE": "Takk fyrir að gefa samtalinu einkunn",
+    "EXPIRED_TITLE": "This survey has expired and is no longer accepting ratings",
     "PLACEHOLDER": "Segðu okkur meira..."
   },
   "EMAIL_TRANSCRIPT": {
@@ -112,6 +134,7 @@
   "PORTAL": {
     "POPULAR_ARTICLES": "Popular Articles",
     "VIEW_ALL_ARTICLES": "View all articles",
+    "IFRAME_ERROR": "URL is empty or invalid. Unable to display content.",
     "IFRAME_LOAD_ERROR": "There was an error loading the article, please refresh the page and try again."
   },
   "ATTACHMENTS": {
@@ -133,5 +156,8 @@
     "fallback": {
       "CONTENT": "hefur deilt vefslóð"
     }
+  },
+  "FOOTER_REPLY_TO": {
+    "REPLY_TO": "Replying to:"
   }
 }

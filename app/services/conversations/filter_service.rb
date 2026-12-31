@@ -1,12 +1,13 @@
 class Conversations::FilterService < FilterService
   ATTRIBUTE_MODEL = 'conversation_attribute'.freeze
 
-  def initialize(params, user, filter_account = nil)
-    @account = filter_account || Current.account
+  def initialize(params, user, account)
+    @account = account
     super(params, user)
   end
 
   def perform
+    validate_query_operator
     @conversations = query_builder(@filters['conversations'])
     mine_count, unassigned_count, all_count, = set_count_for_all_conversations
     assigned_count = all_count - unassigned_count
@@ -23,9 +24,22 @@ class Conversations::FilterService < FilterService
   end
 
   def base_relation
-    @account.conversations.includes(
-      :taggings, :inbox, { assignee: { avatar_attachment: [:blob] } }, { contact: { avatar_attachment: [:blob] } }, :team, :messages, :contact_inbox
+    # :messages is not preloaded. Conversations::MessageSummaryLoader loads the messages the list payload shows.
+    conversations = @account.conversations.includes(
+      :taggings, { assignee: { avatar_attachment: [:blob] } }, { contact: { avatar_attachment: [:blob] } }, :team,
+      :contact_inbox
+    ).preload(
+      :conversation_participants,
+      inbox: :channel,
+      ai_assignee: { avatar_attachment: [:blob] }
     )
+
+    Conversations::PermissionFilterService.new(
+      conversations,
+      @user,
+      @account,
+      plan_hint_selective_filter: label_filter_present?
+    ).perform
   end
 
   def current_page
@@ -40,6 +54,18 @@ class Conversations::FilterService < FilterService
   end
 
   def conversations
-    @conversations.sort_on_last_activity_at.page(current_page)
+    Conversations::SortService.apply(@conversations, @params[:sort_by], account: @account).page(current_page)
+  end
+
+  private
+
+  # The planner hint only pays off when the label condition positively narrows the
+  # result set: `equal_to` joined by AND. Negative/presence operators or an OR in the
+  # payload leave the result broad, where the inbox index is the better driver.
+  def label_filter_present?
+    payload = @params[:payload].to_a
+    return false if payload.any? { |query_hash| query_hash[:query_operator].to_s.casecmp('or').zero? }
+
+    payload.any? { |query_hash| query_hash[:attribute_key] == 'labels' && query_hash[:filter_operator] == 'equal_to' }
   end
 end

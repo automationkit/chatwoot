@@ -3,13 +3,15 @@ class Campaigns::CampaignConversationBuilder
 
   def perform
     @contact_inbox = ContactInbox.find(@contact_inbox_id)
-    @campaign = @contact_inbox.inbox.campaigns.find_by!(display_id: campaign_display_id)
+    return unless @contact_inbox.inbox.account.feature_enabled?('campaigns')
+
+    @campaign = @contact_inbox.inbox.campaigns.where(enabled: true).find_by!(display_id: campaign_display_id)
 
     ActiveRecord::Base.transaction do
       @contact_inbox.lock!
 
       # We won't send campaigns if a conversation is already present
-      raise 'Conversation alread present' if @contact_inbox.reload.conversations.present?
+      raise 'Conversation already present' if @contact_inbox.reload.conversations.present?
 
       @conversation = ::Conversation.create!(conversation_params)
       Messages::MessageBuilder.new(@campaign.sender, @conversation, message_params).perform

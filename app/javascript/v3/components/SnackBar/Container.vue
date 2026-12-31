@@ -1,6 +1,7 @@
 <script>
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import SnackbarItem from './Item.vue';
+import { emitter } from 'shared/helpers/mitt';
 
 export default {
   components: { SnackbarItem },
@@ -18,21 +19,28 @@ export default {
   },
 
   mounted() {
-    this.$emitter.on(BUS_EVENTS.SHOW_TOAST, this.onNewToastMessage);
+    emitter.on(BUS_EVENTS.SHOW_TOAST, this.onNewToastMessage);
   },
-  beforeDestroy() {
-    this.$emitter.off(BUS_EVENTS.SHOW_TOAST, this.onNewToastMessage);
+  unmounted() {
+    emitter.off(BUS_EVENTS.SHOW_TOAST, this.onNewToastMessage);
   },
   methods: {
     onNewToastMessage({ message, action }) {
-      this.snackbarAlertMessages.push({
+      const duration = action?.duration || this.duration;
+      const snackbarAlertMessage = {
         key: new Date().getTime(),
         message,
         action,
-      });
+      };
+
+      this.snackbarAlertMessages.push(snackbarAlertMessage);
       window.setTimeout(() => {
-        this.snackbarAlertMessages.splice(0, 1);
-      }, this.duration);
+        const messageIndex =
+          this.snackbarAlertMessages.indexOf(snackbarAlertMessage);
+        if (messageIndex !== -1) {
+          this.snackbarAlertMessages.splice(messageIndex, 1);
+        }
+      }, duration);
     },
   },
 };

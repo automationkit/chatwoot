@@ -3,12 +3,13 @@
     "HEADER": "الوكلاء",
     "HEADER_BTN_TXT": "إضافة وكيل",
     "LOADING": "جار جلب قائمة الوكلاء",
-    "DESCRIPTION": "An agent is a member of your customer support team who can view and respond to user messages. The list below shows all the agents in your account.",
-    "LEARN_MORE": "Learn about user roles",
+    "DESCRIPTION": "الوكيل هو عضو في فريق دعم العملاء الذي يمكنه عرض رسائل المستخدم والرد عليها. القائمة أدناه تظهر جميع الوكلاء في حسابك.",
+    "LEARN_MORE": "تعرف على أدوار المستخدم",
     "AGENT_TYPES": {
       "ADMINISTRATOR": "المدير",
       "AGENT": "وكيل الدعم"
     },
+    "COUNT": "{n} وكيل | {n} وكلاء",
     "LIST": {
       "404": "لا يوجد وكلاء دعم مرتبطين بهذا الحساب",
       "TITLE": "إدارة وكلاء الدعم في فريقك",
@@ -18,7 +19,8 @@
       "STATUS": "الحالة",
       "ACTIONS": "الإجراءات",
       "VERIFIED": "تم التحقق",
-      "VERIFICATION_PENDING": "بانتظار التحقق"
+      "VERIFICATION_PENDING": "بانتظار التحقق",
+      "AVAILABLE_CUSTOM_ROLE": "صلاحيات الدور المخصص المتاحة"
     },
     "ADD": {
       "TITLE": "إضافة وكيل دعم فني إلى فريقك",
@@ -95,6 +97,8 @@
         "ERROR_MESSAGE": "تعذر الاتصال بالخادم، الرجاء المحاولة مرة أخرى لاحقاً"
       }
     },
+    "SEARCH_PLACEHOLDER": "البحث عن وكلاء...",
+    "NO_RESULTS": "No agents found matching your search",
     "SEARCH": {
       "NO_RESULTS": "لم يتم العثور على النتائج."
     },
@@ -103,6 +107,9 @@
       "TITLE": {
         "AGENT": "اختر وكيل",
         "TEAM": "اختر فريق"
+      },
+      "LIST": {
+        "NONE": "لا شيء"
       },
       "SEARCH": {
         "NO_RESULTS": {

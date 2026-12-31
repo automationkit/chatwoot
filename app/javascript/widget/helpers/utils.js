@@ -1,7 +1,9 @@
 import { WOOT_PREFIX } from './constants';
 
-export const isEmptyObject = obj =>
-  Object.keys(obj).length === 0 && obj.constructor === Object;
+export const isEmptyObject = obj => {
+  if (!obj) return true;
+  return Object.keys(obj).length === 0 && obj.constructor === Object;
+};
 
 export const sendMessage = msg => {
   window.parent.postMessage(
@@ -15,7 +17,11 @@ export const IFrameHelper = {
   sendMessage,
   isAValidEvent: e => {
     const isDataAString = typeof e.data === 'string';
-    return isDataAString && e.data.indexOf(WOOT_PREFIX) === 0;
+    return (
+      e.source === window.parent &&
+      isDataAString &&
+      e.data.indexOf(WOOT_PREFIX) === 0
+    );
   },
   getMessage: e => JSON.parse(e.data.replace(WOOT_PREFIX, '')),
 };

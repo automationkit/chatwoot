@@ -25,6 +25,7 @@
 #  index_categories_on_slug_and_locale_and_portal_id  (slug,locale,portal_id) UNIQUE
 #
 class Category < ApplicationRecord
+  paginates_per Limits::CATEGORIES_PER_PAGE
   belongs_to :account
   belongs_to :portal
   has_many :folders, dependent: :destroy_async
@@ -58,11 +59,22 @@ class Category < ApplicationRecord
   validates :slug, presence: true
   validates :name, presence: true
   validate :allowed_locales
+  validates :parent_category_id, same_portal: { association: :parent_category }, if: :will_save_change_to_parent_category_id?
+  validates :associated_category_id, same_portal: { association: :root_category }, if: :will_save_change_to_associated_category_id?
   validates :locale, uniqueness: { scope: %i[slug portal_id],
                                    message: I18n.t('errors.categories.locale.unique') }
   accepts_nested_attributes_for :related_categories
 
   scope :search_by_locale, ->(locale) { where(locale: locale) if locale.present? }
+
+  def webhook_data
+    {
+      id: id,
+      locale: locale,
+      name: name,
+      slug: slug
+    }
+  end
 
   def self.search(params)
     search_by_locale(params[:locale]).page(current_page(params)).order(position: :asc)
@@ -70,6 +82,27 @@ class Category < ApplicationRecord
 
   def self.current_page(params)
     params[:page] || 1
+  end
+
+  def published_articles
+    articles.published.where(portal_id: portal_id)
+  end
+
+  def translation_family
+    root_id = associated_category_id || id
+    categories = portal.categories
+
+    categories.where(id: root_id).or(categories.where(associated_category_id: root_id))
+  end
+
+  def self.update_positions(portal:, positions_hash:)
+    return if positions_hash.blank?
+
+    transaction do
+      positions_hash.each do |category_id, new_position|
+        portal.categories.find(category_id).update!(position: new_position)
+      end
+    end
   end
 
   private
@@ -81,7 +114,7 @@ class Category < ApplicationRecord
   def allowed_locales
     return if portal.blank?
 
-    allowed_locales = portal.config['allowed_locales']
+    allowed_locales = portal.allowed_locale_codes
 
     return true if allowed_locales.include?(locale)
 

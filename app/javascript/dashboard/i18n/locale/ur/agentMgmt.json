@@ -9,6 +9,7 @@
       "ADMINISTRATOR": "منتظم",
       "AGENT": "ایجنٹ"
     },
+    "COUNT": "{n} agent | {n} agents",
     "LIST": {
       "404": "اس اکاؤنٹ سے کوئی ایجنٹ منسلک نہیں ہے",
       "TITLE": "اپنی ٹیم میں ایجنٹوں کا انتظام کریں۔",
@@ -18,7 +19,8 @@
       "STATUS": "اسٹیٹس",
       "ACTIONS": "عمل",
       "VERIFIED": "تصدیق شدہ",
-      "VERIFICATION_PENDING": "تصدیق زیر التواء"
+      "VERIFICATION_PENDING": "تصدیق زیر التواء",
+      "AVAILABLE_CUSTOM_ROLE": "Available custom role permissions"
     },
     "ADD": {
       "TITLE": "اپنی ٹیم میں ایجنٹ شامل کریں۔",
@@ -95,6 +97,8 @@
         "ERROR_MESSAGE": "ووٹ سرور کے ساتھ رابطہ ممکن نہی ہوسکا ، براہ کرم کچھ دیر بعد کوشش کریں"
       }
     },
+    "SEARCH_PLACEHOLDER": "Search agents...",
+    "NO_RESULTS": "No agents found matching your search",
     "SEARCH": {
       "NO_RESULTS": "کوئی نتیجہ نہیں."
     },
@@ -103,6 +107,9 @@
       "TITLE": {
         "AGENT": "ایجنٹ منتخب کریں۔",
         "TEAM": "ٹیم منتخب کریں۔"
+      },
+      "LIST": {
+        "NONE": "کوئی نہیں۔"
       },
       "SEARCH": {
         "NO_RESULTS": {

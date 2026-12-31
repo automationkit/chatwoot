@@ -1,8 +1,9 @@
-import Vue from 'vue';
 import types from '../mutation-types';
 import authAPI from '../../api/auth';
 
 import { setUser, clearCookiesOnLogout } from '../utils/api';
+import SessionStorage from 'shared/helpers/sessionStorage';
+import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
 
 const initialState = {
   currentUser: {
@@ -51,6 +52,21 @@ export const getters = {
     return currentAccount.auto_offline;
   },
 
+  getCurrentUserAcceptsConversations(_, $getters) {
+    return $getters.getCurrentAccount.accepts_conversations;
+  },
+
+  getCurrentUserAcceptsCalls(_, $getters) {
+    return $getters.getCurrentAccount.accepts_calls;
+  },
+
+  getCurrentUserReceivesCalls($state, $getters) {
+    return (
+      $getters.getCurrentUserAvailability === 'online' &&
+      $getters.getCurrentUserAcceptsCalls
+    );
+  },
+
   getCurrentAccountId(_, __, rootState) {
     if (rootState.route.params && rootState.route.params.accountId) {
       return Number(rootState.route.params.accountId);
@@ -64,6 +80,14 @@ export const getters = {
       account => account.id === $getters.getCurrentAccountId
     );
     return currentAccount.role;
+  },
+
+  getCurrentCustomRoleId($state, $getters) {
+    const { accounts = [] } = $state.currentUser;
+    const [currentAccount = {}] = accounts.filter(
+      account => account.id === $getters.getCurrentAccountId
+    );
+    return currentAccount.custom_role_id;
   },
 
   getCurrentUser($state) {
@@ -126,9 +150,20 @@ export const actions = {
     }
   },
 
-  deleteAvatar: async () => {
+  updatePassword: async ({ commit }, params) => {
+    // eslint-disable-next-line no-useless-catch
     try {
-      await authAPI.deleteAvatar();
+      const response = await authAPI.profilePasswordUpdate(params);
+      commit(types.SET_CURRENT_USER, response.data);
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  deleteAvatar: async ({ commit }) => {
+    try {
+      const response = await authAPI.deleteAvatar();
+      commit(types.SET_CURRENT_USER, response.data);
     } catch (error) {
       // Ignore error
     }
@@ -137,15 +172,29 @@ export const actions = {
   updateUISettings: async ({ commit }, params) => {
     try {
       commit(types.SET_CURRENT_USER_UI_SETTINGS, params);
-      const response = await authAPI.updateUISettings(params);
-      commit(types.SET_CURRENT_USER, response.data);
+
+      const isImpersonating = SessionStorage.get(
+        SESSION_STORAGE_KEYS.IMPERSONATION_USER
+      );
+
+      if (!isImpersonating) {
+        const response = await authAPI.updateUISettings(params);
+        commit(types.SET_CURRENT_USER, response.data);
+      }
     } catch (error) {
       // Ignore error
     }
   },
 
-  updateAvailability: async ({ commit, dispatch }, params) => {
+  updateAvailability: async (
+    { commit, dispatch, getters: _getters },
+    params
+  ) => {
+    const previousStatus = _getters.getCurrentUserAvailability;
+
     try {
+      // optimisticly update current status
+      commit(types.SET_CURRENT_USER_AVAILABILITY, params.availability);
       const response = await authAPI.updateAvailability(params);
       const userData = response.data;
       const { id } = userData;
@@ -155,16 +204,44 @@ export const actions = {
         availabilityStatus: params.availability,
       });
     } catch (error) {
-      // Ignore error
+      // revert back to previous status if update fails
+      commit(types.SET_CURRENT_USER_AVAILABILITY, previousStatus);
     }
   },
 
-  updateAutoOffline: async ({ commit }, { accountId, autoOffline }) => {
+  updateAutoOffline: async (
+    { commit, getters: _getters },
+    { accountId, autoOffline }
+  ) => {
+    const previousAutoOffline = _getters.getCurrentUserAutoOffline;
+
     try {
+      commit(types.SET_CURRENT_USER_AUTO_OFFLINE, autoOffline);
       const response = await authAPI.updateAutoOffline(accountId, autoOffline);
       commit(types.SET_CURRENT_USER, response.data);
     } catch (error) {
-      // Ignore error
+      commit(types.SET_CURRENT_USER_AUTO_OFFLINE, previousAutoOffline);
+    }
+  },
+
+  updateWorkPreferences: async (
+    { commit, getters: _getters },
+    { accountId, ...preferences }
+  ) => {
+    const previousPreferences = {
+      accepts_conversations: _getters.getCurrentUserAcceptsConversations,
+      accepts_calls: _getters.getCurrentUserAcceptsCalls,
+    };
+
+    try {
+      commit(types.SET_CURRENT_USER_WORK_PREFERENCES, preferences);
+      const response = await authAPI.updateWorkPreferences(
+        accountId,
+        preferences
+      );
+      commit(types.SET_CURRENT_USER, response.data);
+    } catch (error) {
+      commit(types.SET_CURRENT_USER_WORK_PREFERENCES, previousPreferences);
     }
   },
 
@@ -174,11 +251,27 @@ export const actions = {
     }
   },
 
+  setCurrentUserWorkPreferences({ commit }, preferences) {
+    if (preferences) {
+      commit(types.SET_CURRENT_USER_WORK_PREFERENCES, preferences);
+    }
+  },
+
   setActiveAccount: async (_, { accountId }) => {
     try {
       await authAPI.setActiveAccount({ accountId });
     } catch (error) {
       // Ignore error
+    }
+  },
+
+  resetAccessToken: async ({ commit }) => {
+    try {
+      const response = await authAPI.resetAccessToken();
+      commit(types.SET_CURRENT_USER, response.data);
+      return true;
+    } catch (error) {
+      return false;
     }
   },
 
@@ -200,29 +293,69 @@ export const mutations = {
       }
       return account;
     });
-    Vue.set(_state, 'currentUser', {
+    _state.currentUser = {
       ..._state.currentUser,
       accounts,
+    };
+  },
+  [types.SET_CURRENT_USER_AUTO_OFFLINE](_state, autoOffline) {
+    const accounts = _state.currentUser.accounts.map(account => {
+      if (account.id === _state.currentUser.account_id) {
+        return { ...account, autoOffline: autoOffline };
+      }
+      return account;
     });
+
+    _state.currentUser = {
+      ..._state.currentUser,
+      accounts,
+    };
+  },
+  [types.SET_CURRENT_USER_WORK_PREFERENCES](_state, preferences) {
+    const accounts = _state.currentUser.accounts.map(account => {
+      if (account.id === _state.currentUser.account_id) {
+        return { ...account, ...preferences };
+      }
+      return account;
+    });
+
+    _state.currentUser = {
+      ..._state.currentUser,
+      accounts,
+    };
+  },
+  [types.RESET_ONBOARDING](_state, accountId) {
+    const accounts = _state.currentUser.accounts.map(account => {
+      if (account.id === accountId) {
+        const { onboarding_step, ...rest } = account;
+        return rest;
+      }
+      return account;
+    });
+
+    _state.currentUser = {
+      ..._state.currentUser,
+      accounts,
+    };
   },
   [types.CLEAR_USER](_state) {
     _state.currentUser = initialState.currentUser;
   },
   [types.SET_CURRENT_USER](_state, currentUser) {
-    Vue.set(_state, 'currentUser', currentUser);
+    _state.currentUser = currentUser;
   },
   [types.SET_CURRENT_USER_UI_SETTINGS](_state, { uiSettings }) {
-    Vue.set(_state, 'currentUser', {
+    _state.currentUser = {
       ..._state.currentUser,
       ui_settings: {
         ..._state.currentUser.ui_settings,
         ...uiSettings,
       },
-    });
+    };
   },
 
   [types.SET_CURRENT_USER_UI_FLAGS](_state, { isFetching }) {
-    Vue.set(_state, 'uiFlags', { isFetching });
+    _state.uiFlags = { isFetching };
   },
 };
 

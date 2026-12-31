@@ -12,25 +12,36 @@
       "ERROR_MESSAGE": "Não foi possível enviar, tente novamente"
     }
   },
+  "THUMBNAIL": {
+    "AUTHOR": {
+      "NOT_AVAILABLE": "Indisponível"
+    }
+  },
   "TEAM_AVAILABILITY": {
     "ONLINE": "Estamos conectados",
-    "OFFLINE": "Estamos ausentes no momento"
+    "OFFLINE": "Estamos ausentes no momento",
+    "BACK_AS_SOON_AS_POSSIBLE": "Estaremos de volta em breve"
   },
   "REPLY_TIME": {
     "IN_A_FEW_MINUTES": "Normalmente responde em alguns minutos",
-    "IN_A_FEW_HOURS": "Responde normalmente em algumas horas",
-    "IN_A_DAY": "Responde normalmente em um dia",
-    "BACK_IN": "Estaremos de volta on-line"
+    "IN_A_FEW_HOURS": "Normalmente responde em algumas horas",
+    "IN_A_DAY": "Normalmente responde em um dia",
+    "BACK_IN_HOURS": "Estaremos de volta em {n} hora | Estaremos de volta em {n} horas",
+    "BACK_IN_MINUTES": "Estaremos de volta em {time} minutos",
+    "BACK_AT_TIME": "Estaremos de volta em {time}",
+    "BACK_ON_DAY": "Estaremos de volta em {day}",
+    "BACK_TOMORROW": "Estaremos de volta amanhã",
+    "BACK_IN_SOME_TIME": "Estaremos disponíveis novamente em breve"
   },
-  "DAY_NAMES": [
-    "Domingo",
-    "Segunda-Feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
-    "Sábado"
-  ],
+  "DAY_NAMES": {
+    "SUNDAY": "Domingo",
+    "MONDAY": "Segunda-Feira",
+    "TUESDAY": "Terça-feira",
+    "WEDNESDAY": "Quarta-feira",
+    "THURSDAY": "Quinta-feira",
+    "FRIDAY": "Sexta-feira",
+    "SATURDAY": "Sábado"
+  },
   "START_CONVERSATION": "Iniciar Conversa",
   "END_CONVERSATION": "Finalizar Conversa",
   "CONTINUE_CONVERSATION": "Continuar conversa",
@@ -41,13 +52,16 @@
     "VIEW_MESSAGES_BUTTON": "Ver novas mensagens",
     "CLOSE_MESSAGES_BUTTON": "Fechar",
     "COMPANY_FROM": "De",
-    "BOT": "Bot"
+    "BOT": "Robôs"
   },
   "BUBBLE": {
     "LABEL": "Fale conosco no chat"
   },
   "POWERED_BY": "Desenvolvido por Chatwoot",
   "EMAIL_PLACEHOLDER": "Por favor, insira seu e-mail",
+  "TRANSLATING": "Traduzindo",
+  "VIEW_ORIGINAL": "Ver original",
+  "VIEW_TRANSLATION": "Ver tradução",
   "CHAT_PLACEHOLDER": "Digite sua mensagem",
   "TODAY": "Hoje",
   "YESTERDAY": "Ontem",
@@ -70,10 +84,11 @@
         "REQUIRED_ERROR": "O número de telefone é obrigatório",
         "DIAL_CODE_VALID_ERROR": "Por favor, selecione um código de país",
         "VALID_ERROR": "Por favor, insira um número de telefone válido",
-        "DROPDOWN_EMPTY": "Nenhum resultado encontrado"
+        "DROPDOWN_EMPTY": "Nenhum resultado encontrado",
+        "DROPDOWN_SEARCH": "Selecione o país"
       },
       "MESSAGE": {
-        "LABEL": "Messagem",
+        "LABEL": "Mensagem",
         "PLACEHOLDER": "Por favor, digite sua mensagem",
         "ERROR": "Mensagem muito curta"
       }
@@ -91,11 +106,18 @@
   },
   "EMOJI": {
     "PLACEHOLDER": "Pesquisar emojis",
-    "NOT_FOUND": "Nenhum emoji corresponde à sua pesquisa"
+    "NOT_FOUND": "Nenhum emoji corresponde à sua pesquisa",
+    "ARIA_LABEL": "Seletor de emoji"
+  },
+  "EMOJI_ICON_PICKER": {
+    "SEARCH_EMOJI": "Pesquisar emoji…",
+    "FREQUENTLY_USED": "Usados com frequência",
+    "NO_EMOJI": "Nenhum emoji corresponde à sua pesquisa"
   },
   "CSAT": {
     "TITLE": "Avalie sua conversa",
     "SUBMITTED_TITLE": "Obrigado por enviar a classificação",
+    "EXPIRED_TITLE": "Esta pesquisa expirou e não aceita mais avaliações",
     "PLACEHOLDER": "Conte-nos mais..."
   },
   "EMAIL_TRANSCRIPT": {
@@ -112,6 +134,7 @@
   "PORTAL": {
     "POPULAR_ARTICLES": "Artigos Populares",
     "VIEW_ALL_ARTICLES": "Ver todos os artigos",
+    "IFRAME_ERROR": "A URL está vazia ou é inválida. Não é possível exibir conteúdo.",
     "IFRAME_LOAD_ERROR": "Ocorreu um erro ao carregar o artigo. Por favor, atualize a página e tente novamente."
   },
   "ATTACHMENTS": {
@@ -133,5 +156,8 @@
     "fallback": {
       "CONTENT": "compartilhou uma URL"
     }
+  },
+  "FOOTER_REPLY_TO": {
+    "REPLY_TO": "Respondendo a:"
   }
 }

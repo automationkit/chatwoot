@@ -1,6 +1,46 @@
 /* eslint arrow-body-style: 0 */
 import { frontendURL } from '../../../helper/URLHelper';
-const ConversationView = () => import('./ConversationView.vue');
+import store from '../../../store';
+import ConversationView from './ConversationView.vue';
+
+const CONVERSATION_PERMISSIONS = [
+  'administrator',
+  'agent',
+  'conversation_manage',
+  'conversation_unassigned_manage',
+  'conversation_participating_manage',
+];
+
+const isFolderAvailable = async folderId => {
+  let folders = store.getters['customViews/getConversationCustomViews'];
+  if (!folders.length) {
+    await store.dispatch('customViews/get', 'conversation');
+    folders = store.getters['customViews/getConversationCustomViews'];
+  }
+  return folders.some(folder => folder.id === Number(folderId));
+};
+
+const redirectFolderListIfUnavailable = async (to, _from, next) => {
+  if (await isFolderAvailable(to.params.id)) {
+    next();
+    return;
+  }
+  next({ name: 'home', params: { accountId: to.params.accountId } });
+};
+
+const redirectFolderConversationIfUnavailable = async (to, _from, next) => {
+  if (await isFolderAvailable(to.params.id)) {
+    next();
+    return;
+  }
+  next({
+    name: 'inbox_conversation',
+    params: {
+      accountId: to.params.accountId,
+      conversation_id: to.params.conversation_id,
+    },
+  });
+};
 
 export default {
   routes: [
@@ -8,7 +48,7 @@ export default {
       path: frontendURL('accounts/:accountId/dashboard'),
       name: 'home',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: () => {
@@ -19,7 +59,7 @@ export default {
       path: frontendURL('accounts/:accountId/conversations/:conversation_id'),
       name: 'inbox_conversation',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => {
@@ -30,7 +70,7 @@ export default {
       path: frontendURL('accounts/:accountId/inbox/:inbox_id'),
       name: 'inbox_dashboard',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => {
@@ -43,7 +83,7 @@ export default {
       ),
       name: 'conversation_through_inbox',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => {
@@ -57,7 +97,7 @@ export default {
       path: frontendURL('accounts/:accountId/label/:label'),
       name: 'label_conversations',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => ({ label: route.params.label }),
@@ -68,7 +108,7 @@ export default {
       ),
       name: 'conversations_through_label',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => ({
@@ -80,7 +120,7 @@ export default {
       path: frontendURL('accounts/:accountId/team/:teamId'),
       name: 'team_conversations',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => ({ teamId: route.params.teamId }),
@@ -91,7 +131,7 @@ export default {
       ),
       name: 'conversations_through_team',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => ({
@@ -103,8 +143,9 @@ export default {
       path: frontendURL('accounts/:accountId/custom_view/:id'),
       name: 'folder_conversations',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
+      beforeEnter: redirectFolderListIfUnavailable,
       component: ConversationView,
       props: route => ({ foldersId: route.params.id }),
     },
@@ -114,9 +155,10 @@ export default {
       ),
       name: 'conversations_through_folders',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
+      beforeEnter: redirectFolderConversationIfUnavailable,
       props: route => ({
         conversationId: route.params.conversation_id,
         foldersId: route.params.id,
@@ -126,7 +168,7 @@ export default {
       path: frontendURL('accounts/:accountId/mentions/conversations'),
       name: 'conversation_mentions',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: () => ({ conversationType: 'mention' }),
@@ -137,7 +179,7 @@ export default {
       ),
       name: 'conversation_through_mentions',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => ({
@@ -149,7 +191,7 @@ export default {
       path: frontendURL('accounts/:accountId/unattended/conversations'),
       name: 'conversation_unattended',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: () => ({ conversationType: 'unattended' }),
@@ -160,7 +202,7 @@ export default {
       ),
       name: 'conversation_through_unattended',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => ({
@@ -172,7 +214,7 @@ export default {
       path: frontendURL('accounts/:accountId/participating/conversations'),
       name: 'conversation_participating',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: () => ({ conversationType: 'participating' }),
@@ -183,7 +225,7 @@ export default {
       ),
       name: 'conversation_through_participating',
       meta: {
-        permissions: ['administrator', 'agent'],
+        permissions: CONVERSATION_PERMISSIONS,
       },
       component: ConversationView,
       props: route => ({

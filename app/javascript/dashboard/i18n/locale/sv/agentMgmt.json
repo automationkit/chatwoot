@@ -9,6 +9,7 @@
       "ADMINISTRATOR": "Administratör",
       "AGENT": "Agent"
     },
+    "COUNT": "{n} agent | {n} agents",
     "LIST": {
       "404": "Det finns inga agenter kopplade till detta konto",
       "TITLE": "Hantera agenter i ditt team",
@@ -18,7 +19,8 @@
       "STATUS": "Status",
       "ACTIONS": "Åtgärder",
       "VERIFIED": "Verifierad",
-      "VERIFICATION_PENDING": "Verifiering väntar"
+      "VERIFICATION_PENDING": "Verifiering väntar",
+      "AVAILABLE_CUSTOM_ROLE": "Available custom role permissions"
     },
     "ADD": {
       "TITLE": "Lägg till agent till ditt team",
@@ -95,6 +97,8 @@
         "ERROR_MESSAGE": "Kunde inte ansluta till Woot Server, försök igen senare"
       }
     },
+    "SEARCH_PLACEHOLDER": "Sök efter agenter...",
+    "NO_RESULTS": "No agents found matching your search",
     "SEARCH": {
       "NO_RESULTS": "Inga resultat hittades."
     },
@@ -103,6 +107,9 @@
       "TITLE": {
         "AGENT": "Välj agent",
         "TEAM": "Välj team"
+      },
+      "LIST": {
+        "NONE": "Inget"
       },
       "SEARCH": {
         "NO_RESULTS": {

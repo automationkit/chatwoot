@@ -26,6 +26,9 @@ export const getters = {
       .filter(record => record.show_on_sidebar)
       .sort((a, b) => a.title.localeCompare(b.title));
   },
+  getLabelById: _state => id => {
+    return _state.records.find(record => record.id === Number(id)) || {};
+  },
 };
 
 export const actions = {
@@ -49,8 +52,9 @@ export const actions = {
         a.title.localeCompare(b.title)
       );
       commit(types.SET_LABELS, sortedLabels);
-    } catch (error) {
-      // Ignore error
+      return true;
+    } catch {
+      return false;
     } finally {
       commit(types.SET_LABEL_UI_FLAG, { isFetching: false });
     }

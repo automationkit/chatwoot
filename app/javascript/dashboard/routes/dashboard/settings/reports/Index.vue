@@ -1,11 +1,14 @@
 <script>
-import { useAlert } from 'dashboard/composables';
-import fromUnixTime from 'date-fns/fromUnixTime';
-import format from 'date-fns/format';
-import ReportFilterSelector from './components/FilterSelector.vue';
+import V4Button from 'dashboard/components-next/button/Button.vue';
+import { useAlert, useTrack } from 'dashboard/composables';
+import ReportFilters from './components/ReportFilters.vue';
 import { GROUP_BY_FILTER } from './constants';
 import { REPORTS_EVENTS } from '../../../../helper/AnalyticsHelper/events';
 import ReportContainer from './ReportContainer.vue';
+import ReportExport from './conversationExports/ReportExport.vue';
+import { reportExportFilters } from './conversationExports/selection';
+import { useConversationExportAccess } from './conversationExports/useConversationExportAccess';
+import ReportHeader from './components/ReportHeader.vue';
 
 const REPORTS_KEYS = {
   CONVERSATIONS: 'conversations_count',
@@ -20,11 +23,18 @@ const REPORTS_KEYS = {
 export default {
   name: 'ConversationReports',
   components: {
-    ReportFilterSelector,
+    ReportExport,
+    ReportHeader,
+    ReportFilters,
     ReportContainer,
+    V4Button,
+  },
+  setup() {
+    return { canExport: useConversationExportAccess() };
   },
   data() {
     return {
+      exportFilters: null,
       from: 0,
       to: 0,
       groupBy: GROUP_BY_FILTER[1],
@@ -32,6 +42,18 @@ export default {
     };
   },
   methods: {
+    openExport() {
+      const { from, to } = this;
+      this.exportFilters = reportExportFilters({ from, to });
+    },
+    closeExport() {
+      this.exportFilters = null;
+      if (this.$route.query.action === 'export') {
+        const query = { ...this.$route.query };
+        delete query.action;
+        this.$router.replace({ query });
+      }
+    },
     fetchAllData() {
       this.fetchAccountSummary();
       this.fetchChartData();
@@ -73,22 +95,15 @@ export default {
         businessHours,
       };
     },
-    downloadAgentReports() {
-      const { from, to } = this;
-      const fileName = `agent-report-${format(
-        fromUnixTime(to),
-        'dd-MM-yyyy'
-      )}.csv`;
-      this.$store.dispatch('downloadAgentReports', { from, to, fileName });
-    },
     onFilterChange({ from, to, groupBy, businessHours }) {
       this.from = from;
       this.to = to;
       this.groupBy = groupBy;
       this.businessHours = businessHours;
+      if (this.$route.query.action === 'export') this.openExport();
       this.fetchAllData();
 
-      this.$track(REPORTS_EVENTS.FILTER_REPORT, {
+      useTrack(REPORTS_EVENTS.FILTER_REPORT, {
         filterValue: { from, to, groupBy, businessHours },
         reportType: 'conversations',
       });
@@ -98,20 +113,32 @@ export default {
 </script>
 
 <template>
-  <div class="flex-1 p-4 overflow-auto">
-    <woot-button
-      color-scheme="success"
-      class-names="button--fixed-top"
-      icon="arrow-download"
-      @click="downloadAgentReports"
-    >
-      {{ $t('REPORT.DOWNLOAD_AGENT_REPORTS') }}
-    </woot-button>
-    <ReportFilterSelector
-      :show-agents-filter="false"
-      show-group-by-filter
-      @filterChange="onFilterChange"
+  <ReportHeader :header-title="$t('REPORT.HEADER')">
+    <V4Button
+      v-if="canExport"
+      :disabled="!from"
+      :label="$t('REPORT.DOWNLOAD_CONVERSATION_REPORTS')"
+      icon="i-ph-download-simple"
+      size="sm"
+      @click="openExport"
     />
-    <ReportContainer :group-by="groupBy" />
+  </ReportHeader>
+  <ReportExport
+    v-if="canExport && exportFilters"
+    :initial-filters="exportFilters"
+    @close="closeExport"
+  />
+  <div class="flex flex-col">
+    <ReportFilters
+      :show-entity-filter="false"
+      show-group-by
+      @filter-change="onFilterChange"
+    />
+    <ReportContainer
+      :group-by="groupBy"
+      :from="from"
+      :to="to"
+      :business-hours="businessHours"
+    />
   </div>
 </template>

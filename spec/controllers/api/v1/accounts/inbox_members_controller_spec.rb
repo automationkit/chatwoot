@@ -113,7 +113,43 @@ RSpec.describe 'Inbox Member API', type: :request do
              as: :json
 
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include('User must exist')
+        expect(response.parsed_body['error']).to eq('Invalid User IDs')
+      end
+
+      it 'rejects users who only belong to another account' do
+        other_agent = create(:user, account: create(:account))
+
+        post "/api/v1/accounts/#{account.id}/inbox_members",
+             headers: administrator.create_new_auth_token,
+             params: { inbox_id: inbox.id, user_ids: [other_agent.id] },
+             as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(inbox.inbox_members.pluck(:user_id)).to eq([old_agent.id])
+      end
+
+      it 'rejects mixed account membership without adding any users' do
+        other_agent = create(:user, account: create(:account))
+
+        post "/api/v1/accounts/#{account.id}/inbox_members",
+             headers: administrator.create_new_auth_token,
+             params: { inbox_id: inbox.id, user_ids: [agent_to_add.id, other_agent.id] },
+             as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(inbox.inbox_members.pluck(:user_id)).to eq([old_agent.id])
+      end
+
+      it 'adds users who belong to this account and another account' do
+        create(:account_user, account: create(:account), user: agent_to_add)
+
+        post "/api/v1/accounts/#{account.id}/inbox_members",
+             headers: administrator.create_new_auth_token,
+             params: { inbox_id: inbox.id, user_ids: [agent_to_add.id] },
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(inbox.inbox_members.pluck(:user_id)).to contain_exactly(old_agent.id, agent_to_add.id)
       end
     end
   end
@@ -188,7 +224,43 @@ RSpec.describe 'Inbox Member API', type: :request do
               as: :json
 
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include('User must exist')
+        expect(response.parsed_body['error']).to eq('Invalid User IDs')
+      end
+
+      it 'rejects users who only belong to another account' do
+        other_agent = create(:user, account: create(:account))
+
+        patch "/api/v1/accounts/#{account.id}/inbox_members",
+              headers: administrator.create_new_auth_token,
+              params: { inbox_id: inbox.id, user_ids: [other_agent.id] },
+              as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(inbox.inbox_members.pluck(:user_id)).to eq([old_agent.id])
+      end
+
+      it 'rejects mixed account membership without changing any users' do
+        other_agent = create(:user, account: create(:account))
+
+        patch "/api/v1/accounts/#{account.id}/inbox_members",
+              headers: administrator.create_new_auth_token,
+              params: { inbox_id: inbox.id, user_ids: [agent_to_add.id, other_agent.id] },
+              as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(inbox.inbox_members.pluck(:user_id)).to eq([old_agent.id])
+      end
+
+      it 'adds users who belong to this account and another account' do
+        create(:account_user, account: create(:account), user: agent_to_add)
+
+        patch "/api/v1/accounts/#{account.id}/inbox_members",
+              headers: administrator.create_new_auth_token,
+              params: { inbox_id: inbox.id, user_ids: [agent_to_add.id] },
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(inbox.inbox_members.pluck(:user_id)).to eq([agent_to_add.id])
       end
     end
   end
@@ -255,28 +327,30 @@ RSpec.describe 'Inbox Member API', type: :request do
         expect(response).to have_http_status(:not_found)
       end
 
-      it 'renders error on invalid params' do
+      it 'ignores invalid params' do
         params = { inbox_id: inbox.id, user_ids: ['invalid'] }
+        original_count = inbox.inbox_members&.count
 
         delete "/api/v1/accounts/#{account.id}/inbox_members",
                headers: administrator.create_new_auth_token,
                params: params,
                as: :json
 
-        expect(response).to have_http_status(:not_found)
-        expect(response.body).to include('Resource could not be found')
+        expect(response).to have_http_status(:success)
+        expect(inbox.inbox_members&.count).to eq(original_count)
       end
 
-      it 'renders error on non member params' do
+      it 'ignores non member params' do
         params = { inbox_id: inbox.id, user_ids: [non_member_agent.id] }
+        original_count = inbox.inbox_members&.count
 
         delete "/api/v1/accounts/#{account.id}/inbox_members",
                headers: administrator.create_new_auth_token,
                params: params,
                as: :json
 
-        expect(response).to have_http_status(:not_found)
-        expect(response.body).to include('Resource could not be found')
+        expect(response).to have_http_status(:success)
+        expect(inbox.inbox_members&.count).to eq(original_count)
       end
     end
   end

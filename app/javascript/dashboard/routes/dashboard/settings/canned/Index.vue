@@ -1,15 +1,38 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
-import AddCanned from './AddCanned.vue';
-import EditCanned from './EditCanned.vue';
+import CannedResponseDialog from './CannedResponseDialog.vue';
+import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import { computed, onMounted, ref } from 'vue';
-import { useI18n } from 'dashboard/composables/useI18n';
+import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
+import { picoSearch } from '@chatwoot/pico-search';
+import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
+import { VISIBILITY } from 'dashboard/helper/cannedResponseHelper';
+import {
+  usePageCommands,
+  recordCommands,
+} from 'dashboard/modules/command-bar/composables/usePageCommands';
+
+import Button from 'dashboard/components-next/button/Button.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import Label from 'dashboard/components-next/label/Label.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import {
+  BaseTable,
+  BaseTableRow,
+  BaseTableCell,
+} from 'dashboard/components-next/table';
+
+defineOptions({
+  name: 'CannedResponseSettings',
+});
 
 const getters = useStoreGetters();
 const store = useStore();
 const { t } = useI18n();
+
+const { getPlainText } = useMessageFormatter();
 
 const showAddPopup = ref(false);
 const loading = ref({});
@@ -18,10 +41,76 @@ const showDeleteConfirmationPopup = ref(false);
 const activeResponse = ref({});
 const cannedResponseAPI = ref({ message: '' });
 
+const ALL_TAB = 'all';
+
 const sortOrder = ref('asc');
+const searchQuery = ref('');
+const activeTab = ref(VISIBILITY.PERSONAL);
+
 const records = computed(() =>
   getters.getSortedCannedResponses.value(sortOrder.value)
 );
+
+const tabs = computed(() => {
+  const personal = records.value.filter(
+    record => record.visibility === VISIBILITY.PERSONAL
+  );
+  const shared = records.value.filter(
+    record => record.visibility !== VISIBILITY.PERSONAL
+  );
+
+  return [
+    {
+      key: VISIBILITY.PERSONAL,
+      label: t('CANNED_MGMT.TABS.PERSONAL'),
+      count: personal.length,
+      records: personal,
+    },
+    {
+      key: VISIBILITY.SHARED,
+      label: t('CANNED_MGMT.TABS.SHARED'),
+      count: shared.length,
+      records: shared,
+    },
+    {
+      key: ALL_TAB,
+      label: t('CANNED_MGMT.TABS.ALL'),
+      count: records.value.length,
+      records: records.value,
+    },
+  ];
+});
+
+const activeTabIndex = computed(() =>
+  tabs.value.findIndex(tab => tab.key === activeTab.value)
+);
+
+const tabRecords = computed(() => tabs.value[activeTabIndex.value].records);
+
+const filteredRecords = computed(() => {
+  const query = searchQuery.value.trim();
+  if (!query) return tabRecords.value;
+  return picoSearch(tabRecords.value, query, [
+    { name: 'short_code', weight: 4 },
+    'content',
+  ]);
+});
+
+const noDataMessage = computed(() => {
+  if (tabRecords.value.length) {
+    return searchQuery.value ? t('CANNED_MGMT.NO_RESULTS') : '';
+  }
+  return activeTab.value === VISIBILITY.PERSONAL
+    ? t('CANNED_MGMT.LIST.NO_PERSONAL')
+    : t('CANNED_MGMT.LIST.NO_SHARED');
+});
+
+const newResponse = computed(() => ({
+  visibility:
+    activeTab.value === VISIBILITY.SHARED
+      ? VISIBILITY.SHARED
+      : VISIBILITY.PERSONAL,
+}));
 const uiFlags = computed(() => getters.getUIFlags.value);
 
 const deleteConfirmText = computed(
@@ -101,124 +190,171 @@ const confirmDeletion = () => {
   closeDeletePopup();
   deleteCannedResponse(activeResponse.value.id);
 };
+
+const tableHeaders = computed(() => {
+  return [
+    t('CANNED_MGMT.LIST.TABLE_HEADER.SHORT_CODE'),
+    t('CANNED_MGMT.LIST.TABLE_HEADER.ACTIONS'),
+  ];
+});
+
+usePageCommands(() => [
+  {
+    id: 'add_canned_response',
+    title: t('CANNED_MGMT.HEADER_BTN_TXT'),
+    run: openAddPopup,
+  },
+  ...recordCommands({
+    id: 'edit_canned_response',
+    title: t('CANNED_MGMT.EDIT.TITLE'),
+    icon: 'i-lucide-pencil',
+    records: records.value,
+    label: response => `/${response.short_code}`,
+    run: openEditPopup,
+  }),
+  ...recordCommands({
+    id: 'delete_canned_response',
+    title: t('COMMAND_BAR.COMMANDS.DELETE_CANNED_RESPONSE'),
+    icon: 'i-lucide-trash-2',
+    records: records.value,
+    label: response => `/${response.short_code}`,
+    run: openDeletePopup,
+  }),
+]);
 </script>
 
 <template>
-  <div class="flex-1 overflow-auto">
-    <BaseSettingsHeader
-      :title="$t('CANNED_MGMT.HEADER')"
-      :description="$t('CANNED_MGMT.DESCRIPTION')"
-      :link-text="$t('CANNED_MGMT.LEARN_MORE')"
-      feature-name="canned_responses"
-    >
-      <template #actions>
-        <woot-button
-          class="button nice rounded-md"
-          icon="add-circle"
-          @click="openAddPopup"
-        >
-          {{ $t('CANNED_MGMT.HEADER_BTN_TXT') }}
-        </woot-button>
-      </template>
-    </BaseSettingsHeader>
+  <SettingsLayout
+    :is-loading="uiFlags.fetchingList"
+    :loading-message="$t('CANNED_MGMT.LOADING')"
+    :no-records-found="!records.length"
+    :no-records-message="$t('CANNED_MGMT.LIST.404')"
+  >
+    <template #header>
+      <BaseSettingsHeader
+        v-model:search-query="searchQuery"
+        :title="$t('CANNED_MGMT.HEADER')"
+        :description="$t('CANNED_MGMT.DESCRIPTION')"
+        :link-text="$t('CANNED_MGMT.LEARN_MORE')"
+        :search-placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
+        feature-name="canned_responses"
+      >
+        <template #tabs>
+          <TabBar
+            :tabs="tabs"
+            :initial-active-tab="activeTabIndex"
+            @tab-changed="activeTab = $event.key"
+          />
+        </template>
+        <template #actions>
+          <Button
+            :label="$t('CANNED_MGMT.HEADER_BTN_TXT')"
+            size="sm"
+            @click="openAddPopup"
+          />
+        </template>
+      </BaseSettingsHeader>
+    </template>
 
-    <div class="mt-6 flex-1">
-      <woot-loading-state
-        v-if="uiFlags.fetchingList"
-        :message="$t('CANNED_MGMT.LOADING')"
-      />
-      <p
-        v-else-if="!records.length"
-        class="flex flex-col items-center justify-center h-full text-base text-slate-600 dark:text-slate-300 py-8"
+    <template #body>
+      <BaseTable
+        :headers="tableHeaders"
+        :items="filteredRecords"
+        :no-data-message="noDataMessage"
       >
-        {{ $t('CANNED_MGMT.LIST.404') }}
-      </p>
-      <table
-        v-else
-        class="min-w-full overflow-x-auto divide-y divide-slate-75 dark:divide-slate-700"
-      >
-        <thead>
-          <th
-            v-for="thHeader in $t('CANNED_MGMT.LIST.TABLE_HEADER')"
-            :key="thHeader"
-            class="py-4 pr-4 text-left font-semibold text-slate-700 dark:text-slate-300"
+        <template #header-0>
+          <button
+            class="flex items-center gap-2 p-0 cursor-pointer"
+            @click="toggleSort"
           >
-            <span v-if="thHeader !== $t('CANNED_MGMT.LIST.TABLE_HEADER[0]')">
-              {{ thHeader }}
+            <span class="mb-0">
+              {{ tableHeaders[0] }}
             </span>
+            <Icon
+              class="size-5 text-n-slate-11 flex-shrink-0"
+              :icon="
+                sortOrder === 'desc'
+                  ? 'i-woot-sort-descending'
+                  : 'i-woot-sort-ascending'
+              "
+            />
+          </button>
+        </template>
+        <template #header-1>
+          {{ tableHeaders[1] }}
+        </template>
 
-            <button
-              v-if="thHeader === $t('CANNED_MGMT.LIST.TABLE_HEADER[0]')"
-              class="flex items-center p-0 cursor-pointer"
-              @click="toggleSort"
-            >
-              <span class="mb-0">
-                {{ thHeader }}
-              </span>
-              <fluent-icon
-                class="ml-2"
-                :icon="sortOrder === 'desc' ? 'chevron-up' : 'chevron-down'"
-              />
-            </button>
-          </th>
-        </thead>
-        <tbody
-          class="divide-y divide-slate-50 dark:divide-slate-800 text-slate-700 dark:text-slate-300"
-        >
-          <tr
-            v-for="(cannedItem, index) in records"
+        <template #row="{ items }">
+          <BaseTableRow
+            v-for="cannedItem in items"
             :key="cannedItem.short_code"
+            :item="cannedItem"
           >
-            <td
-              class="py-4 pr-4 truncate max-w-xs font-medium"
-              :title="cannedItem.short_code"
-            >
-              {{ cannedItem.short_code }}
-            </td>
-            <td class="py-4 pr-4 md:break-all whitespace-normal">
-              {{ cannedItem.content }}
-            </td>
-            <td class="py-4 flex justify-end gap-1">
-              <woot-button
-                v-tooltip.top="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
-                variant="smooth"
-                size="tiny"
-                color-scheme="secondary"
-                icon="edit"
-                @click="openEditPopup(cannedItem)"
-              />
-              <woot-button
-                v-tooltip.top="$t('CANNED_MGMT.DELETE.BUTTON_TEXT')"
-                variant="smooth"
-                color-scheme="alert"
-                size="tiny"
-                icon="dismiss-circle"
-                class-names="grey-btn"
-                :is-loading="loading[cannedItem.id]"
-                @click="openDeletePopup(cannedItem, index)"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+            <template #default>
+              <BaseTableCell class="max-w-0">
+                <div class="flex flex-col gap-2 min-w-0">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-heading-3 text-n-slate-12 truncate">
+                      {{ cannedItem.short_code }}
+                    </span>
+                    <Label
+                      compact
+                      :label="
+                        cannedItem.visibility === VISIBILITY.PERSONAL
+                          ? $t('CANNED_MGMT.VISIBILITY.PERSONAL.BADGE')
+                          : $t('CANNED_MGMT.VISIBILITY.SHARED.BADGE')
+                      "
+                      :color="
+                        cannedItem.visibility === VISIBILITY.PERSONAL
+                          ? 'blue'
+                          : 'slate'
+                      "
+                    />
+                  </div>
+                  <p class="text-body-main text-n-slate-11 line-clamp-5">
+                    {{ getPlainText(cannedItem.content) }}
+                  </p>
+                </div>
+              </BaseTableCell>
 
-    <woot-modal :show.sync="showAddPopup" :on-close="hideAddPopup">
-      <AddCanned :on-close="hideAddPopup" />
-    </woot-modal>
-
-    <woot-modal :show.sync="showEditPopup" :on-close="hideEditPopup">
-      <EditCanned
-        v-if="showEditPopup"
-        :id="activeResponse.id"
-        :edshort-code="activeResponse.short_code"
-        :edcontent="activeResponse.content"
-        :on-close="hideEditPopup"
-      />
-    </woot-modal>
+              <BaseTableCell align="end" class="w-24">
+                <div class="flex gap-3 justify-end flex-shrink-0">
+                  <Button
+                    v-tooltip.top="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
+                    icon="i-woot-edit-pen"
+                    slate
+                    sm
+                    @click="openEditPopup(cannedItem)"
+                  />
+                  <Button
+                    v-tooltip.top="$t('CANNED_MGMT.DELETE.BUTTON_TEXT')"
+                    icon="i-woot-bin"
+                    slate
+                    sm
+                    class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+                    :is-loading="loading[cannedItem.id]"
+                    @click="openDeletePopup(cannedItem)"
+                  />
+                </div>
+              </BaseTableCell>
+            </template>
+          </BaseTableRow>
+        </template>
+      </BaseTable>
+    </template>
+    <CannedResponseDialog
+      v-if="showAddPopup"
+      :canned-response="newResponse"
+      @close="hideAddPopup"
+    />
+    <CannedResponseDialog
+      v-if="showEditPopup"
+      :canned-response="activeResponse"
+      @close="hideEditPopup"
+    />
 
     <woot-delete-modal
-      :show.sync="showDeleteConfirmationPopup"
+      v-model:show="showDeleteConfirmationPopup"
       :on-close="closeDeletePopup"
       :on-confirm="confirmDeletion"
       :title="$t('CANNED_MGMT.DELETE.CONFIRM.TITLE')"
@@ -227,5 +363,5 @@ const confirmDeletion = () => {
       :confirm-text="deleteConfirmText"
       :reject-text="deleteRejectText"
     />
-  </div>
+  </SettingsLayout>
 </template>

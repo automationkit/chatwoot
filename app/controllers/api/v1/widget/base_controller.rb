@@ -8,8 +8,8 @@ class Api::V1::Widget::BaseController < ApplicationController
   private
 
   def conversations
-    if @contact_inbox.hmac_verified?
-      verified_contact_inbox_ids = @contact.contact_inboxes.where(inbox_id: auth_token_params[:inbox_id], hmac_verified: true).map(&:id)
+    if @contact_inbox.verified?
+      verified_contact_inbox_ids = ContactInbox.verified_for(@contact).where(inbox_id: auth_token_params[:inbox_id]).map(&:id)
       @conversations = @contact.conversations.where(contact_inbox_id: verified_contact_inbox_ids)
     else
       @conversations = @contact_inbox.conversations.where(inbox_id: auth_token_params[:inbox_id])
@@ -29,7 +29,6 @@ class Api::V1::Widget::BaseController < ApplicationController
   end
 
   def conversation_params
-    # FIXME: typo referrer in additional attributes, will probably require a migration.
     {
       account_id: inbox.account_id,
       inbox_id: inbox.id,
@@ -57,6 +56,10 @@ class Api::V1::Widget::BaseController < ApplicationController
 
   def contact_phone_number
     permitted_params.dig(:contact, :phone_number)
+  end
+
+  def contact_custom_attributes
+    permitted_params.dig(:contact, :custom_attributes)&.to_h
   end
 
   def browser_params

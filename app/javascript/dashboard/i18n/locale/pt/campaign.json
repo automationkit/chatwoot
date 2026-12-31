@@ -1,126 +1,357 @@
 {
   "CAMPAIGN": {
-    "HEADER": "Campanhas",
-    "SIDEBAR_TXT": "As mensagens proativas permitem-lhe enviar mensagens automáticas aos seus contactos, o que irá originar mais conversas. Clique em <b>Adicionar Campanha</b> para criar uma nova campanha. Também pode editar ou apagar uma campanha existente clicando no botão Editar ou Excluir.",
-    "HEADER_BTN_TXT": {
-      "ONE_OFF": "Criar uma campanha pontual",
-      "ONGOING": "Criar uma campanha contínua"
-    },
-    "ADD": {
-      "TITLE": "Criar uma campanha",
-      "DESC": "As mensagens proativas permitem-lhe enviar mensagens automáticas aos seus contactos, o que origina um maior número de conversas.",
-      "CANCEL_BUTTON_TEXT": "Cancelar",
-      "CREATE_BUTTON_TEXT": "Criar",
-      "FORM": {
-        "TITLE": {
-          "LABEL": "Título",
-          "PLACEHOLDER": "Por favor, insira o título da campanha",
-          "ERROR": "O título é obrigatório"
+    "LIVE_CHAT": {
+      "HEADER_TITLE": "Live chat campaigns",
+      "NEW_CAMPAIGN": "Create campaign",
+      "CARD": {
+        "STATUS": {
+          "ENABLED": "Ativado",
+          "DISABLED": "Inativo"
         },
-        "SCHEDULED_AT": {
-          "LABEL": "Horário agendado",
-          "PLACEHOLDER": "Por favor, selecione a hora",
-          "CONFIRM": "Confirmar",
-          "ERROR": "Horário de agendamento obrigatório"
+        "CAMPAIGN_DETAILS": {
+          "SENT_BY": "Enviado por",
+          "BOT": "Bot",
+          "FROM": "de",
+          "URL": "URL:"
+        }
+      },
+      "EMPTY_STATE": {
+        "TITLE": "No live chat campaigns are available",
+        "SUBTITLE": "Connect with your customers using proactive messages.  Click 'Create campaign' to get started."
+      },
+      "CREATE": {
+        "TITLE": "Create a live chat campaign",
+        "CANCEL_BUTTON_TEXT": "Cancelar",
+        "CREATE_BUTTON_TEXT": "Criar",
+        "FORM": {
+          "TITLE": {
+            "LABEL": "Título",
+            "PLACEHOLDER": "Por favor, insira o título da campanha",
+            "ERROR": "Título obrigatório"
+          },
+          "MESSAGE": {
+            "LABEL": "Messagem",
+            "PLACEHOLDER": "Por favor, insira a mensagem da campanha",
+            "ERROR": "A mensagem é obrigatória"
+          },
+          "INBOX": {
+            "LABEL": "Selecionar caixa de entrada",
+            "PLACEHOLDER": "Selecionar caixa de entrada",
+            "ERROR": "Caixa de entrada obrigatória"
+          },
+          "SENT_BY": {
+            "LABEL": "Enviado por",
+            "PLACEHOLDER": "Please select sender",
+            "ERROR": "O remetente é obrigatório"
+          },
+          "END_POINT": {
+            "LABEL": "URL",
+            "PLACEHOLDER": "Por favor, insira o URL",
+            "ERROR": "Por favor, insira um URL válido"
+          },
+          "TIME_ON_PAGE": {
+            "LABEL": "Tempo na página (segundos)",
+            "PLACEHOLDER": "Por favor, insira a hora",
+            "ERROR": "O tempo na página é obrigatório"
+          },
+          "OTHER_PREFERENCES": {
+            "TITLE": "Other preferences",
+            "ENABLED": "Ativar a campanha",
+            "TRIGGER_ONLY_BUSINESS_HOURS": "Ativar apenas durante o horário de trabalho"
+          },
+          "BUTTONS": {
+            "CREATE": "Criar",
+            "CANCEL": "Cancelar"
+          },
+          "API": {
+            "SUCCESS_MESSAGE": "Live chat campaign created successfully",
+            "ERROR_MESSAGE": "Ocorreu um erro. Por favor, tente novamente."
+          }
+        }
+      },
+      "EDIT": {
+        "TITLE": "Edit live chat campaign",
+        "FORM": {
+          "API": {
+            "SUCCESS_MESSAGE": "Live chat campaign updated successfully",
+            "ERROR_MESSAGE": "Ocorreu um erro. Por favor, tente novamente."
+          }
+        }
+      }
+    },
+    "SMS": {
+      "HEADER_TITLE": "SMS campaigns",
+      "NEW_CAMPAIGN": "Create campaign",
+      "EMPTY_STATE": {
+        "TITLE": "No SMS campaigns are available",
+        "SUBTITLE": "Launch an SMS campaign to reach your customers directly. Send offers or make announcements with ease. Click 'Create campaign' to get started."
+      },
+      "CARD": {
+        "STATUS": {
+          "PROCESSING": "Processing",
+          "COMPLETED": "Concluída",
+          "SCHEDULED": "Scheduled"
+        },
+        "CAMPAIGN_DETAILS": {
+          "SENT_FROM": "Sent from",
+          "ON": "on"
+        }
+      },
+      "CREATE": {
+        "TITLE": "Create SMS campaign",
+        "CANCEL_BUTTON_TEXT": "Cancelar",
+        "CREATE_BUTTON_TEXT": "Criar",
+        "FORM": {
+          "TITLE": {
+            "LABEL": "Título",
+            "PLACEHOLDER": "Por favor, insira o título da campanha",
+            "ERROR": "Título obrigatório"
+          },
+          "MESSAGE": {
+            "LABEL": "Messagem",
+            "PLACEHOLDER": "Por favor, insira a mensagem da campanha",
+            "ERROR": "A mensagem é obrigatória"
+          },
+          "INBOX": {
+            "LABEL": "Selecionar caixa de entrada",
+            "PLACEHOLDER": "Selecionar caixa de entrada",
+            "ERROR": "Caixa de entrada obrigatória"
+          },
+          "AUDIENCE": {
+            "LABEL": "Público-alvo",
+            "PLACEHOLDER": "Escolher etiquetas dos clientes",
+            "ERROR": "Público-alvo obrigatório"
+          },
+          "SCHEDULED_AT": {
+            "LABEL": "Horário agendado",
+            "PLACEHOLDER": "Por favor, selecione a hora",
+            "ERROR": "Horário de agendamento obrigatório"
+          },
+          "BUTTONS": {
+            "CREATE": "Criar",
+            "CANCEL": "Cancelar"
+          },
+          "API": {
+            "SUCCESS_MESSAGE": "SMS campaign created successfully",
+            "ERROR_MESSAGE": "Ocorreu um erro. Por favor, tente novamente."
+          }
+        }
+      }
+    },
+    "WHATSAPP": {
+      "HEADER_TITLE": "WhatsApp campaigns",
+      "NEW_CAMPAIGN": "Create campaign",
+      "EMPTY_STATE": {
+        "TITLE": "No WhatsApp campaigns are available",
+        "SUBTITLE": "Launch a WhatsApp campaign to reach your customers directly. Send offers or make announcements with ease. Click 'Create campaign' to get started."
+      },
+      "CARD": {
+        "ANALYTICS": "View analytics",
+        "STATUS": {
+          "PROCESSING": "Processing",
+          "COMPLETED": "Concluída",
+          "SCHEDULED": "Scheduled"
+        },
+        "CAMPAIGN_DETAILS": {
+          "SENT_FROM": "Sent from",
+          "ON": "on"
+        }
+      },
+      "FORM": {
+        "CREATE_TITLE": "Create campaign",
+        "LIVE_TEST": "Live test",
+        "LIVE_TEST_TOOLTIP": "Live test will be available soon",
+        "SCHEDULE": "Schedule campaign",
+        "SCHEDULED_FOR": "Scheduled for {date}",
+        "RESCHEDULE": "Reschedule",
+        "DISCARD": "Discard changes",
+        "SAVE": "Save changes",
+        "BASIC_SETTINGS": {
+          "TITLE": "Basic settings",
+          "NAME": {
+            "LABEL": "Título",
+            "PLACEHOLDER": "Enter the title of the campaign"
+          },
+          "INBOX": {
+            "LABEL": "Caixa de entrada",
+            "PLACEHOLDER": "Selecione uma caixa de entrada"
+          }
         },
         "AUDIENCE": {
-          "LABEL": "Público-alvo",
-          "PLACEHOLDER": "Escolher etiquetas dos clientes",
-          "ERROR": "Público-alvo obrigatório"
+          "TITLE": "Público-alvo",
+          "TIER_DESCRIPTION": "Your WhatsApp account can message up to {tier}.",
+          "TIER_UNKNOWN": "Select an inbox to see the messaging limit of your WhatsApp account.",
+          "LEARN_MORE": "Saber mais",
+          "LABELS": {
+            "LABEL": "Etiquetas",
+            "PLACEHOLDER": "Escolher etiquetas dos clientes"
+          },
+          "SELECTED_COUNT": "{count} contacts selected",
+          "VIEW": "Ver",
+          "EMPTY_STATE": "Select at least one label to build the audience.",
+          "CONTACTS": {
+            "TITLE": "Contactos",
+            "TAGGED_WITH": "etiquetada com",
+            "SEARCH_PLACEHOLDER": "Search by name, email or phone number",
+            "EMPTY_STATE": "No contacts found"
+          }
         },
-        "INBOX": {
-          "LABEL": "Escolher caixa de entrada",
-          "PLACEHOLDER": "Escolher caixa de entrada",
-          "ERROR": "Caixa de entrada obrigatória"
+        "TEMPLATE": {
+          "TITLE": "Template",
+          "SELECT": {
+            "LABEL": "Template",
+            "PLACEHOLDER": "Select a template"
+          },
+          "EMPTY_STATE": "Select an inbox to load its approved templates",
+          "NO_TEMPLATES": "This inbox has no approved templates",
+          "HEADER_LABEL": "Header",
+          "INVALID_MEDIA_URL": "Enter a valid HTTP or HTTPS URL.",
+          "HEADER_PLACEHOLDER": "Enter {type} header",
+          "DOCUMENT_NAME_PLACEHOLDER": "Enter document name",
+          "BODY_LABEL": "Body",
+          "BUTTONS_LABEL": "Buttons",
+          "VARIABLE_PLACEHOLDER": "Enter variable {variable}",
+          "BUTTON_PLACEHOLDER": "Enter parameter for button {index}"
         },
-        "MESSAGE": {
-          "LABEL": "Mensagem",
-          "PLACEHOLDER": "Por favor, insira a mensagem da campanha",
-          "ERROR": "A mensagem é obrigatória"
+        "ACCOUNT_INFORMATION": {
+          "TITLE": "Account information",
+          "MESSAGING_TIER": "Messaging tier",
+          "ACCOUNT_STATUS": "Account status",
+          "ACCOUNT_HEALTH": "Account health",
+          "STATUS_DESCRIPTION": "Current mode of this WhatsApp number",
+          "HEALTH_DESCRIPTION": "Quality rating assigned by Meta",
+          "EMPTY_STATE": "Select an inbox to see its WhatsApp account information.",
+          "UNAVAILABLE": "Not available",
+          "OPEN": "Open in WhatsApp Manager"
         },
-        "SENT_BY": {
-          "LABEL": "Enviado por",
-          "PLACEHOLDER": "Por favor, selecione o conteúdo da campanha",
-          "ERROR": "O remetente é obrigatório"
+        "PREVIEW": {
+          "TITLE": "Message preview",
+          "EMPTY_STATE": "Select a template to preview the message.",
+          "FOOTNOTE": "This may vary slightly per OS. Perform a live test to confirm. Default values for the highlighted variables will be stored upon saving."
         },
-        "END_POINT": {
-          "LABEL": "URL",
-          "PLACEHOLDER": "Por favor, insira o URL",
-          "ERROR": "Por favor, insira um URL válido"
+        "SCHEDULE_POPOVER": {
+          "LABEL": "Schedule",
+          "CANCEL": "Cancelar",
+          "CREATE": "Criar"
         },
-        "TIME_ON_PAGE": {
-          "LABEL": "Tempo na página (segundos)",
-          "PLACEHOLDER": "Por favor, insira a hora",
-          "ERROR": "O tempo na página é obrigatório"
-        },
-        "ENABLED": "Ativar a campanha",
-        "TRIGGER_ONLY_BUSINESS_HOURS": "Ativar apenas durante o horário de trabalho",
-        "SUBMIT": "Adicionar campanha"
+        "API": {
+          "CREATE_SUCCESS": "WhatsApp campaign created successfully",
+          "CREATE_ERROR": "Ocorreu um erro. Por favor, tente novamente.",
+          "UPDATE_SUCCESS": "WhatsApp campaign updated successfully",
+          "UPDATE_ERROR": "Ocorreu um erro. Por favor, tente novamente."
+        }
       },
-      "API": {
-        "SUCCESS_MESSAGE": "Campanha criada com sucesso",
-        "ERROR_MESSAGE": "Ocorreu um erro. Por favor, tente novamente."
+      "ANALYTICS": {
+        "LOADING": "Loading analytics...",
+        "EMPTY": "No delivery records found.",
+        "EMPTY_FILTER": "No {status} delivery records found.",
+        "DELIVERIES_ERROR": "Delivery records couldn't be loaded. Refresh the page to try again.",
+        "EMPTY_STATE": {
+          "ERROR": {
+            "TITLE": "Analytics couldn't be loaded",
+            "DESCRIPTION": "Refresh the page to try again."
+          },
+          "PENDING": {
+            "TITLE": "Delivery data will appear once sending begins",
+            "DESCRIPTION": "There are no delivery records for this campaign yet."
+          },
+          "UNAVAILABLE": {
+            "TITLE": "Analytics aren't available for this campaign",
+            "DESCRIPTION": "No delivery data was recorded for this campaign. This can happen for campaigns sent before campaign analytics were introduced."
+          }
+        },
+        "PROCESSING_NOTICE": "This campaign is still sending. Counts, percentages, and delivery records are partial and include only contacts processed so far. More contacts will appear as sending continues.",
+        "RATE": "{value}% of audience",
+        "SENT_ON": "Sent on {date}",
+        "PAGE_INFO": "Showing {startItem} - {endItem} of {totalItems} contacts",
+        "BREADCRUMB": {
+          "CAMPAIGNS": "Campanhas",
+          "WHATSAPP": "WhatsApp"
+        },
+        "FILTERS": {
+          "ALL": "Todas"
+        },
+        "METRICS": {
+          "AUDIENCE": {
+            "LABEL": "Público-alvo",
+            "HINT": "Contacts included in this campaign."
+          },
+          "SENT": {
+            "LABEL": "Submitted to WhatsApp",
+            "HINT": "Messages accepted by WhatsApp for delivery."
+          },
+          "DELIVERED": {
+            "LABEL": "Delivered",
+            "HINT": "Messages that reached the contact's device. Read messages are included."
+          },
+          "READ": {
+            "LABEL": "Lida",
+            "HINT": "Messages opened by the contact."
+          },
+          "FAILED": {
+            "LABEL": "Failed",
+            "HINT": "Messages WhatsApp could not deliver."
+          },
+          "SKIPPED": {
+            "LABEL": "Skipped",
+            "HINT": "Contacts skipped before sending, usually because of a missing or invalid phone number."
+          }
+        },
+        "STATUS": {
+          "QUEUED": "Queued",
+          "SENT": "Awaiting delivery update",
+          "DELIVERED": "Delivered",
+          "READ": "Lida",
+          "FAILED": "Failed",
+          "SKIPPED": "Skipped"
+        },
+        "BREAKDOWN": {
+          "TITLE": "Delivery breakdown",
+          "DELIVERY_RATE": "{value}% delivered",
+          "LEGEND": {
+            "READ": "Lida",
+            "DELIVERED": "Delivered",
+            "FAILED": "Failed",
+            "SKIPPED": "Skipped",
+            "PENDING": "Queued or awaiting update"
+          }
+        },
+        "TABLE": {
+          "TITLE": "Deliveries",
+          "CONTACT": "Contacto",
+          "STATUS": "Situação",
+          "MESSAGE": "Messagem",
+          "MESSAGE_NOT_GENERATED": "Not generated",
+          "REASON": "Reason",
+          "ERROR_CODE": "Code {code}"
+        },
+        "PAYWALL": {
+          "TITLE": "Unlock campaign analytics",
+          "AVAILABLE_ON": "Campaign analytics is available on Business and Enterprise plans.",
+          "UPGRADE_PROMPT": "Upgrade to track campaign delivery, read status, and failed messages.",
+          "UPGRADE_NOW": "View plans",
+          "CANCEL_ANYTIME": "Change or cancel your plan anytime."
+        },
+        "ENTERPRISE_PAYWALL": {
+          "AVAILABLE_ON": "Campaign analytics is available on paid self-hosted plans.",
+          "UPGRADE_PROMPT": "Upgrade your installation to track campaign delivery, read status, and failed messages.",
+          "ASK_ADMIN": "Contact your instance administrator to upgrade."
+        }
       }
     },
-    "DELETE": {
-      "BUTTON_TEXT": "Excluir",
-      "CONFIRM": {
-        "TITLE": "Confirmar exclusão",
-        "MESSAGE": "Tem certeza que pretende excluir?",
-        "YES": "Sim, excluir ",
-        "NO": "Não, manter "
-      },
+    "HISTORY": {
+      "LABEL": "Campaign",
+      "LOAD_MORE": "Load earlier campaigns"
+    },
+    "CONFIRM_DELETE": {
+      "TITLE": "Tem a certeza que pretende excluir?",
+      "DESCRIPTION": "The delete action is permanent and cannot be reversed.",
+      "WHATSAPP_DESCRIPTION": "Deleting this campaign will also remove its saved message history and delivery details. Messages already sent on WhatsApp will remain. This cannot be undone.",
+      "CONFIRM": "Excluir",
       "API": {
         "SUCCESS_MESSAGE": "Campanha excluída com sucesso",
-        "ERROR_MESSAGE": "Não foi possível excluir a campanha. Por favor, tente novamente mais tarde."
+        "ERROR_MESSAGE": "Ocorreu um erro. Por favor, tente novamente."
       }
-    },
-    "EDIT": {
-      "TITLE": "Editar campanha",
-      "UPDATE_BUTTON_TEXT": "Atualização",
-      "API": {
-        "SUCCESS_MESSAGE": "Campanha atualizada com sucesso",
-        "ERROR_MESSAGE": "Ocorreu um erro, por favor, tente novamente"
-      }
-    },
-    "LIST": {
-      "LOADING_MESSAGE": "A carregar campanhas...",
-      "404": "Não há campanhas criadas para esta caixa de entrada.",
-      "TABLE_HEADER": {
-        "TITLE": "Título",
-        "MESSAGE": "Mensagem",
-        "INBOX": "Caixa de entrada",
-        "STATUS": "Situação",
-        "SENDER": "Remetente",
-        "URL": "URL",
-        "SCHEDULED_AT": "Horário agendado",
-        "TIME_ON_PAGE": "Tempo (segundos)",
-        "CREATED_AT": "Criada em"
-      },
-      "BUTTONS": {
-        "ADD": "Adicionar",
-        "EDIT": "Alterar",
-        "DELETE": "Excluir"
-      },
-      "STATUS": {
-        "ENABLED": "Ativado",
-        "DISABLED": "Desativado",
-        "COMPLETED": "Concluída",
-        "ACTIVE": "Ativa"
-      },
-      "SENDER": {
-        "BOT": "Bot"
-      }
-    },
-    "ONE_OFF": {
-      "HEADER": "Campanhas pontuais",
-      "404": "Não há nenhuma campanha pontual criada",
-      "INBOXES_NOT_FOUND": "Por favor, crie uma caixa de entrada para SMS e comece a adicionar campanhas"
-    },
-    "ONGOING": {
-      "HEADER": "Campanhas contínuas",
-      "404": "Não há campanhas contínuas criadas",
-      "INBOXES_NOT_FOUND": "Por favor, crie uma caixa de entrada para o site e comece a adicionar campanhas"
     }
   }
 }

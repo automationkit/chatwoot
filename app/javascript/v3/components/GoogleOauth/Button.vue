@@ -1,62 +1,47 @@
-<script>
-import SimpleDivider from '../Divider/SimpleDivider.vue';
+<script setup>
+import { ref, onMounted } from 'vue';
 
-export default {
-  components: {
-    SimpleDivider,
+defineProps({
+  ssoAccountId: { type: String, default: '' },
+  redirectUrl: {
+    type: String,
+    default: '',
   },
-  props: {
-    showSeparator: {
-      type: Boolean,
-      default: true,
-    },
-  },
-  methods: {
-    getGoogleAuthUrl() {
-      // Ideally a request to /auth/google_oauth2 should be made
-      // Creating the URL manually because the devise-token-auth with
-      // omniauth has a standing issue on redirecting the post request
-      // https://github.com/lynndylanhurley/devise_token_auth/issues/1466
-      const baseUrl =
-        'https://accounts.google.com/o/oauth2/auth/oauthchooseaccount';
-      const clientId = window.chatwootConfig.googleOAuthClientId;
-      const redirectUri = window.chatwootConfig.googleOAuthCallbackUrl;
-      const responseType = 'code';
-      const scope = 'email profile';
+});
 
-      // Build the query string
-      const queryString = new URLSearchParams({
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        response_type: responseType,
-        scope: scope,
-      }).toString();
+const csrfToken = ref('');
 
-      // Construct the full URL
-      return `${baseUrl}?${queryString}`;
-    },
-  },
-};
+onMounted(() => {
+  csrfToken.value =
+    document
+      .querySelector('meta[name="csrf-token"]')
+      ?.getAttribute('content') || '';
+});
 </script>
 
-<!-- eslint-disable vue/no-unused-refs -->
-<!-- Added ref for writing specs -->
 <template>
-  <div class="flex flex-col">
-    <a
-      :href="getGoogleAuthUrl()"
-      class="inline-flex justify-center w-full px-4 py-3 bg-white rounded-md shadow-sm ring-1 ring-inset ring-slate-200 dark:ring-slate-600 hover:bg-slate-50 focus:outline-offset-0 dark:bg-slate-700 dark:hover:bg-slate-700"
+  <form class="flex flex-col" method="POST" action="/omniauth/google_oauth2">
+    <input type="hidden" name="authenticity_token" :value="csrfToken" />
+    <input
+      v-if="redirectUrl"
+      type="hidden"
+      name="redirect_url"
+      :value="redirectUrl"
+    />
+    <input
+      v-if="ssoAccountId"
+      type="hidden"
+      name="sso_account_id"
+      :value="ssoAccountId"
+    />
+    <button
+      type="submit"
+      class="inline-flex justify-center w-full px-4 py-3 bg-n-background dark:bg-n-solid-3 items-center rounded-md shadow-sm ring-1 ring-inset ring-n-container dark:ring-n-container focus:outline-offset-0 hover:bg-n-alpha-2 dark:hover:bg-n-alpha-2"
     >
-      <img src="/assets/images/auth/google.svg" alt="Google Logo" class="h-6" />
-      <span class="ml-2 text-base font-medium text-slate-600 dark:text-white">
+      <span class="i-logos-google-icon h-6" />
+      <span class="ml-2 text-base font-medium text-n-slate-12">
         {{ $t('LOGIN.OAUTH.GOOGLE_LOGIN') }}
       </span>
-    </a>
-    <SimpleDivider
-      v-if="showSeparator"
-      ref="divider"
-      :label="$t('COMMON.OR')"
-      class="uppercase"
-    />
-  </div>
+    </button>
+  </form>
 </template>

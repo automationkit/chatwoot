@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useFilter } from '../useFilter';
 import { useStore } from 'dashboard/composables/store';
-import { useI18n } from 'dashboard/composables/useI18n';
+import { useI18n } from 'vue-i18n';
 
 // Mock the dependencies
 vi.mock('dashboard/composables/store');
-vi.mock('dashboard/composables/useI18n');
+vi.mock('vue-i18n');
 
 describe('useFilter', () => {
   // Setup mocks
@@ -140,6 +140,25 @@ describe('useFilter', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0]).toHaveProperty('attribute_key', 'inbox_id');
+    });
+
+    it('should normalize conversation inbox route param to a number', () => {
+      const { initializeInboxTeamAndLabelFilterToModal } = useFilter({
+        filteri18nKey: 'TEST',
+        attributeModel: 'conversation',
+      });
+      const result = initializeInboxTeamAndLabelFilterToModal(
+        '1',
+        { name: 'Inbox 1' },
+        null,
+        null,
+        null
+      );
+
+      expect(result[0].values[0]).toEqual({
+        id: 1,
+        name: 'Inbox 1',
+      });
     });
   });
 });

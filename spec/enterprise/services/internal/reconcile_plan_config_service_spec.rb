@@ -11,14 +11,16 @@ RSpec.describe Internal::ReconcilePlanConfigService do
 
       it 'disables the premium features for accounts' do
         account = create(:account)
-        account.enable_features!('disable_branding', 'audit_logs', 'response_bot')
-        response_bot_account = create(:account)
-        response_bot_account.enable_features!('response_bot')
+        account.enable_features!('disable_branding', 'audit_logs', 'captain_integration')
+        account_with_captain = create(:account)
+        account_with_captain.enable_features!('captain_integration')
         disable_branding_account = create(:account)
         disable_branding_account.enable_features!('disable_branding')
         service.perform
-        expect(account.reload.enabled_features.keys).not_to include('response_bot', 'disable_branding', 'audit_logs')
-        expect(response_bot_account.reload.enabled_features.keys).not_to include('response_bot')
+        expect(account.reload.enabled_features.keys).not_to include(
+          'captain_integration', 'disable_branding', 'audit_logs'
+        )
+        expect(account_with_captain.reload.enabled_features.keys).not_to include('captain_integration')
         expect(disable_branding_account.reload.enabled_features.keys).not_to include('disable_branding')
       end
 
@@ -41,6 +43,15 @@ RSpec.describe Internal::ReconcilePlanConfigService do
         expect(InstallationConfig.find_by(name: 'INSTALLATION_NAME').value).to eq('Chatwoot')
         expect(InstallationConfig.find_by(name: 'LOGO').value).to eq('/brand-assets/logo.svg')
       end
+
+      it 'turns off device verification, because its settings are hidden on the community plan' do
+        create(:installation_config, name: 'DEVICE_VERIFICATION_ENABLED', value: 'true')
+        expect(DeviceVerification.enabled?).to be(true)
+
+        service.perform
+
+        expect(DeviceVerification.enabled?).to be(false)
+      end
     end
 
     context 'when pricing plan is not community' do
@@ -56,14 +67,16 @@ RSpec.describe Internal::ReconcilePlanConfigService do
 
       it 'does not disable the premium features for accounts' do
         account = create(:account)
-        account.enable_features!('disable_branding', 'audit_logs', 'response_bot')
-        response_bot_account = create(:account)
-        response_bot_account.enable_features!('response_bot')
+        account.enable_features!('disable_branding', 'audit_logs', 'captain_integration')
+        account_with_captain = create(:account)
+        account_with_captain.enable_features!('captain_integration')
         disable_branding_account = create(:account)
         disable_branding_account.enable_features!('disable_branding')
         service.perform
-        expect(account.reload.enabled_features.keys).to include('response_bot', 'disable_branding', 'audit_logs')
-        expect(response_bot_account.reload.enabled_features.keys).to include('response_bot')
+        expect(account.reload.enabled_features.keys).to include(
+          'captain_integration', 'disable_branding', 'audit_logs'
+        )
+        expect(account_with_captain.reload.enabled_features.keys).to include('captain_integration')
         expect(disable_branding_account.reload.enabled_features.keys).to include('disable_branding')
       end
 
@@ -73,6 +86,14 @@ RSpec.describe Internal::ReconcilePlanConfigService do
         service.perform
         expect(InstallationConfig.find_by(name: 'INSTALLATION_NAME').value).to eq('custom-name')
         expect(InstallationConfig.find_by(name: 'LOGO').value).to eq('/custom-path/logo.svg')
+      end
+
+      it 'keeps device verification on' do
+        create(:installation_config, name: 'DEVICE_VERIFICATION_ENABLED', value: 'true')
+
+        service.perform
+
+        expect(DeviceVerification.enabled?).to be(true)
       end
     end
   end

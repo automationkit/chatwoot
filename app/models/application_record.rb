@@ -1,8 +1,19 @@
 class ApplicationRecord < ActiveRecord::Base
+  MAX_STRING_COLUMN_LENGTH = 255
+  MAX_TEXT_COLUMN_LENGTH = 20_000
+
   include Events::Types
   self.abstract_class = true
 
   before_validation :validates_column_content_length
+
+  # Callers with the same namespace and key run one after the other. The lock ends with the surrounding transaction.
+  # Postgres names these locks with 32-bit numbers, so a text key is hashed into one.
+  def self.advisory_transaction_lock(namespace, key)
+    key = Digest::SHA256.digest(key).unpack1('l>') if key.is_a?(String)
+    lock = Arel::Nodes::NamedFunction.new('pg_advisory_xact_lock', [Arel::Nodes.build_quoted(namespace), Arel::Nodes.build_quoted(key)])
+    connection.select_value(Arel::SelectManager.new.project(lock))
+  end
 
   # the models that exposed in email templates through liquid
   def droppables
@@ -37,7 +48,7 @@ class ApplicationRecord < ActiveRecord::Base
   end
 
   def validate_content_length(column)
-    max_length = column.type == :text ? 20_000 : 255
+    max_length = column.type == :text ? MAX_TEXT_COLUMN_LENGTH : MAX_STRING_COLUMN_LENGTH
     return if self[column.name].nil? || self[column.name].length <= max_length
 
     errors.add(column.name.to_sym, "is too long (maximum is #{max_length} characters)")

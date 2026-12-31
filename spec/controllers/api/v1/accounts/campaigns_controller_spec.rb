@@ -15,7 +15,8 @@ RSpec.describe 'Campaigns API', type: :request do
     context 'when it is an authenticated user' do
       let(:agent) { create(:user, account: account, role: :agent) }
       let(:administrator) { create(:user, account: account, role: :administrator) }
-      let!(:campaign) { create(:campaign, account: account, trigger_rules: { url: 'https://test.com' }) }
+      let(:inbox) { create(:inbox, account: account) }
+      let!(:campaign) { create(:campaign, account: account, inbox: inbox, trigger_rules: { url: 'https://test.com' }) }
 
       it 'returns unauthorized for agents' do
         get "/api/v1/accounts/#{account.id}/campaigns",
@@ -128,7 +129,7 @@ RSpec.describe 'Campaigns API', type: :request do
 
       it 'creates a new oneoff campaign' do
         twilio_sms = create(:channel_twilio_sms, account: account)
-        twilio_inbox = create(:inbox, channel: twilio_sms)
+        twilio_inbox = create(:inbox, channel: twilio_sms, account: account)
         label1 = create(:label, account: account)
         label2 = create(:label, account: account)
         scheduled_at = 2.days.from_now
@@ -188,6 +189,53 @@ RSpec.describe 'Campaigns API', type: :request do
         expect(response).to have_http_status(:success)
         expect(JSON.parse(response.body, symbolize_names: true)[:title]).to eq('test')
       end
+    end
+  end
+
+  describe 'updating a one-off campaign' do
+    let(:administrator) { create(:user, account: account, role: :administrator) }
+    let(:channel) { create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false) }
+    let(:inbox) { create(:inbox, channel: channel, account: account) }
+    let(:campaign) { create(:campaign, account: account, inbox: inbox, campaign_status: status) }
+
+    %w[processing completed].each do |campaign_status|
+      context "when #{campaign_status}" do
+        let(:status) { campaign_status }
+
+        it 'rejects edits after sending has started' do
+          original_title = campaign.title
+          patch "/api/v1/accounts/#{account.id}/campaigns/#{campaign.display_id}",
+                params: { title: 'Changed after sending' }, headers: administrator.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(campaign.reload.title).to eq(original_title)
+        end
+      end
+    end
+
+    context 'when active' do
+      let(:status) { 'active' }
+
+      it 'allows editing before sending starts' do
+        patch "/api/v1/accounts/#{account.id}/campaigns/#{campaign.display_id}",
+              params: { title: 'Updated before sending' }, headers: administrator.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(campaign.reload.title).to eq('Updated before sending')
+      end
+    end
+  end
+
+  describe 'an unavailable campaign' do
+    let(:administrator) { create(:user, account: account, role: :administrator) }
+
+    it 'returns not found for reads and edits instead of a server error' do
+      get "/api/v1/accounts/#{account.id}/campaigns/999999999", headers: administrator.create_new_auth_token
+      expect(response).to have_http_status(:not_found)
+
+      patch "/api/v1/accounts/#{account.id}/campaigns/999999999",
+            params: { title: 'Unauthorized edit' }, headers: administrator.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
     end
   end
 

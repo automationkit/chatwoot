@@ -1,5 +1,6 @@
 <script setup>
-import router from '../../routes/index';
+import { useRouter } from 'vue-router';
+
 const props = defineProps({
   backUrl: {
     type: [String, Object],
@@ -15,6 +16,8 @@ const props = defineProps({
   },
 });
 
+const router = useRouter();
+
 const goBack = () => {
   if (props.backUrl !== '') {
     router.push(props.backUrl);
@@ -23,18 +26,16 @@ const goBack = () => {
   }
 };
 
-const buttonStyleClass = props.compact
-  ? 'text-sm text-slate-600 dark:text-slate-300'
-  : 'text-base text-woot-500 dark:text-woot-500';
+const buttonStyleClass = props.compact ? 'text-sm' : 'text-base';
 </script>
 
 <template>
   <button
-    class="flex items-center p-0 font-normal cursor-pointer"
+    class="flex items-center p-0 font-normal cursor-pointer text-n-slate-11"
     :class="buttonStyleClass"
     @click.capture="goBack"
   >
-    <fluent-icon icon="chevron-left" class="-ml-1" />
+    <i class="i-lucide-chevron-left -ml-1 text-lg" />
     {{ buttonLabel || $t('GENERAL_SETTINGS.BACK') }}
   </button>
 </template>
